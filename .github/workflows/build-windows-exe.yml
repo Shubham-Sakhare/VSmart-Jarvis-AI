@@ -1,0 +1,51 @@
+name: Build VSmart AI Windows Installer (.exe)
+
+on:
+  workflow_dispatch:
+    inputs:
+      license_server_url:
+        description: 'Live Website License Server URL (e.g. https://yoursite.com)'
+        required: false
+        default: ''
+      buy_url:
+        description: 'Live Website Product Purchase URL'
+        required: false
+        default: ''
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Electron & Electron Builder
+        run: npm install -D electron electron-builder
+
+      - name: Build Frontend, Backend & Electron Shell
+        env:
+          VSMART_LICENSE_SERVER_URL: ${{ inputs.license_server_url }}
+          VSMART_BUY_URL: ${{ inputs.buy_url }}
+        run: |
+          npm run build
+          npm run build:electron
+
+      - name: Package Windows Installer (.exe)
+        run: npx electron-builder --config electron-builder.json --win nsis --x64
+
+      - name: Upload VSmart-AI-Setup.exe Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VSmart-AI-Windows-Installer
+          path: release/VSmart-AI-Setup-*.exe

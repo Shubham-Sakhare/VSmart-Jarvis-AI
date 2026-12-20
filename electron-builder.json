@@ -1,0 +1,56 @@
+{
+  "appId": "com.vsmart.ai.desktop",
+  "productName": "VSmart AI",
+  "copyright": "Copyright © 2026 VSmart AI",
+  "asar": false,
+  "directories": {
+    "output": "release",
+    "buildResources": "build-resources"
+  },
+  "files": [
+    "dist/**/*",
+    "electron-dist/**/*",
+    "docs/USER_SETUP_GUIDE.md",
+    "firebase-applet-config.json",
+    "package.json",
+    "!node_modules/.cache/**/*",
+    "!**/*.map",
+    "!**/*.ts",
+    "!src/**/*",
+    "!electron/**/*",
+    "!server/**/*",
+    "!shared/**/*",
+    "!tests/**/*",
+    "!.env*",
+    "!*.zip"
+  ],
+  "extraResources": [
+    {
+      "from": "public/assets",
+      "to": "public/assets",
+      "filter": ["**/*"]
+    }
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "public/assets/aistudio/favicon_b8874ef5.png",
+    "artifactName": "VSmart-AI-Setup-${version}.exe",
+    "requestedExecutionLevel": "asInvoker"
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "VSmart AI",
+    "deleteAppDataOnUninstall": false,
+    "installerLanguages": ["en_US"],
+    "language": "1033"
+  }
+}

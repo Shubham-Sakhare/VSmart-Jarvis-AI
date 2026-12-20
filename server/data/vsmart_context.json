@@ -1,0 +1,536 @@
+{
+  "sessions": {
+    "default": {
+      "sessionId": "default",
+      "completedOperations": [],
+      "answeredPreferences": {},
+      "updatedAt": "2026-12-20T15:52:24.184Z",
+      "activeProjectSlug": "vsmart-snapshot-undo-test",
+      "activeProjectName": "vsmart-snapshot-undo-test"
+    },
+    "sess_1797778259419": {
+      "sessionId": "sess_1797778259419",
+      "completedOperations": [],
+      "answeredPreferences": {},
+      "updatedAt": "2026-12-20T14:53:21.119Z",
+      "lastIntent": "कितने पैसे?"
+    },
+    "sess_1797709759425": {
+      "sessionId": "sess_1797709759425",
+      "completedOperations": [
+        "list_reminders",
+        "manage_task"
+      ],
+      "answeredPreferences": {},
+      "updatedAt": "2026-12-19T19:50:13.258Z",
+      "lastIntent": "मेरे आज के रिमाइंडर और टास्क दिखाओ"
+    },
+    "sess_1797267788181": {
+      "sessionId": "sess_1797267788181",
+      "completedOperations": [
+        "web_search"
+      ],
+      "answeredPreferences": {},
+      "updatedAt": "2026-12-19T07:00:08.348Z",
+      "activeProjectSlug": "vsmart-demo-api",
+      "activeProjectName": "vsmart-demo-api",
+      "lastIntent": "आज की मुख्य ताज़ा खबरें गूगल पर सर्च करके हिंदी में बताओ"
+    }
+  },
+  "projects": {
+    "sys-int-mxw0ybkr": {
+      "slug": "sys-int-mxw0ybkr",
+      "name": "sys-int-mxw0ybkr",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:52:26.167Z"
+    },
+    "stage-test-mxw0ybh3": {
+      "slug": "stage-test-mxw0ybh3",
+      "name": "stage-test-mxw0ybh3",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:52:26.010Z"
+    },
+    "live-srv-test-mxw0ybdk": {
+      "slug": "live-srv-test-mxw0ybdk",
+      "name": "live-srv-test-mxw0ybdk",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:52:25.991Z",
+      "preferredEditorId": "vscode",
+      "preferredEditorName": "VS Code"
+    },
+    "vsmart-verify-test-mxw0yb1h": {
+      "slug": "vsmart-verify-test-mxw0yb1h",
+      "name": "vsmart-verify-test-mxw0yb1h",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:52:25.449Z",
+      "framework": "JavaScript",
+      "preferredEditorId": "vsmart_code_studio",
+      "preferredEditorName": "VSmart Code Studio"
+    },
+    "field-tracker": {
+      "slug": "field-tracker",
+      "name": "field-tracker",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:52:25.439Z",
+      "framework": "Android / Kotlin",
+      "projectType": "android",
+      "preferredEditorId": "android_studio",
+      "preferredEditorName": "Android Studio"
+    },
+    "vsmart-snapshot-undo-test": {
+      "slug": "vsmart-snapshot-undo-test",
+      "name": "vsmart-snapshot-undo-test",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:52:24.184Z"
+    },
+    "vsmart-powerhouse-test": {
+      "slug": "vsmart-powerhouse-test",
+      "name": "vsmart-powerhouse-test",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:52:23.928Z"
+    },
+    "vsmart-unit-test-proj": {
+      "slug": "vsmart-unit-test-proj",
+      "name": "vsmart-unit-test-proj",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:52:23.788Z"
+    },
+    "sys-int-mxw0sgjl": {
+      "slug": "sys-int-mxw0sgjl",
+      "name": "sys-int-mxw0sgjl",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:47:52.671Z"
+    },
+    "stage-test-mxw0sgfm": {
+      "slug": "stage-test-mxw0sgfm",
+      "name": "stage-test-mxw0sgfm",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:47:52.500Z"
+    },
+    "live-srv-test-mxw0sgbs": {
+      "slug": "live-srv-test-mxw0sgbs",
+      "name": "live-srv-test-mxw0sgbs",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:47:52.478Z",
+      "preferredEditorId": "vscode",
+      "preferredEditorName": "VS Code"
+    },
+    "vsmart-verify-test-mxw0sfyc": {
+      "slug": "vsmart-verify-test-mxw0sfyc",
+      "name": "vsmart-verify-test-mxw0sfyc",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:47:51.886Z",
+      "framework": "JavaScript",
+      "preferredEditorId": "vsmart_code_studio",
+      "preferredEditorName": "VSmart Code Studio"
+    },
+    "sys-int-mxw0ku8r": {
+      "slug": "sys-int-mxw0ku8r",
+      "name": "sys-int-mxw0ku8r",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:41:57.175Z"
+    },
+    "stage-test-mxw0ku53": {
+      "slug": "stage-test-mxw0ku53",
+      "name": "stage-test-mxw0ku53",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:41:57.016Z"
+    },
+    "live-srv-test-mxw0ku14": {
+      "slug": "live-srv-test-mxw0ku14",
+      "name": "live-srv-test-mxw0ku14",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:41:56.997Z",
+      "preferredEditorId": "vscode",
+      "preferredEditorName": "VS Code"
+    },
+    "vsmart-verify-test-mxw0ktpr": {
+      "slug": "vsmart-verify-test-mxw0ktpr",
+      "name": "vsmart-verify-test-mxw0ktpr",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T15:41:56.468Z",
+      "framework": "JavaScript",
+      "preferredEditorId": "vsmart_code_studio",
+      "preferredEditorName": "VSmart Code Studio"
+    },
+    "sys-int-mxvyw0cq": {
+      "slug": "sys-int-mxvyw0cq",
+      "name": "sys-int-mxvyw0cq",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:54:39.095Z"
+    },
+    "stage-test-mxvyw09e": {
+      "slug": "stage-test-mxvyw09e",
+      "name": "stage-test-mxvyw09e",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:54:38.932Z"
+    },
+    "live-srv-test-mxvyw061": {
+      "slug": "live-srv-test-mxvyw061",
+      "name": "live-srv-test-mxvyw061",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:54:38.915Z",
+      "preferredEditorId": "vscode",
+      "preferredEditorName": "VS Code"
+    },
+    "vsmart-verify-test-mxvyvzo9": {
+      "slug": "vsmart-verify-test-mxvyvzo9",
+      "name": "vsmart-verify-test-mxvyvzo9",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:54:38.175Z",
+      "framework": "JavaScript",
+      "preferredEditorId": "vsmart_code_studio",
+      "preferredEditorName": "VSmart Code Studio"
+    },
+    "sys-int-mxvyqp6b": {
+      "slug": "sys-int-mxvyqp6b",
+      "name": "sys-int-mxvyqp6b",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:50:31.308Z"
+    },
+    "stage-test-mxvyqp2y": {
+      "slug": "stage-test-mxvyqp2y",
+      "name": "stage-test-mxvyqp2y",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:50:31.163Z"
+    },
+    "live-srv-test-mxvyqozq": {
+      "slug": "live-srv-test-mxvyqozq",
+      "name": "live-srv-test-mxvyqozq",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:50:31.147Z",
+      "preferredEditorId": "vscode",
+      "preferredEditorName": "VS Code"
+    },
+    "vsmart-verify-test-mxvyqona": {
+      "slug": "vsmart-verify-test-mxvyqona",
+      "name": "vsmart-verify-test-mxvyqona",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:50:30.603Z",
+      "framework": "JavaScript",
+      "preferredEditorId": "vsmart_code_studio",
+      "preferredEditorName": "VSmart Code Studio"
+    },
+    "sys-int-mxvygqi9": {
+      "slug": "sys-int-mxvygqi9",
+      "name": "sys-int-mxvygqi9",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:42:46.485Z"
+    },
+    "stage-test-mxvygqe2": {
+      "slug": "stage-test-mxvygqe2",
+      "name": "stage-test-mxvygqe2",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:42:46.300Z"
+    },
+    "live-srv-test-mxvygqa3": {
+      "slug": "live-srv-test-mxvygqa3",
+      "name": "live-srv-test-mxvygqa3",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:42:46.280Z",
+      "preferredEditorId": "vscode",
+      "preferredEditorName": "VS Code"
+    },
+    "vsmart-verify-test-mxvygpsv": {
+      "slug": "vsmart-verify-test-mxvygpsv",
+      "name": "vsmart-verify-test-mxvygpsv",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:42:45.539Z",
+      "framework": "JavaScript",
+      "preferredEditorId": "vsmart_code_studio",
+      "preferredEditorName": "VSmart Code Studio"
+    },
+    "sys-int-mxvxvt7m": {
+      "slug": "sys-int-mxvxvt7m",
+      "name": "sys-int-mxvxvt7m",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:26:30.214Z"
+    },
+    "stage-test-mxvxvt44": {
+      "slug": "stage-test-mxvxvt44",
+      "name": "stage-test-mxvxvt44",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:26:30.053Z"
+    },
+    "live-srv-test-mxvxvsyy": {
+      "slug": "live-srv-test-mxvxvsyy",
+      "name": "live-srv-test-mxvxvsyy",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:26:30.034Z",
+      "preferredEditorId": "vscode",
+      "preferredEditorName": "VS Code"
+    },
+    "vsmart-verify-test-mxvxvs9q": {
+      "slug": "vsmart-verify-test-mxvxvs9q",
+      "name": "vsmart-verify-test-mxvxvs9q",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:26:28.962Z",
+      "framework": "JavaScript",
+      "preferredEditorId": "vsmart_code_studio",
+      "preferredEditorName": "VSmart Code Studio"
+    },
+    "sys-int-mxvxbm5z": {
+      "slug": "sys-int-mxvxbm5z",
+      "name": "sys-int-mxvxbm5z",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:10:47.954Z"
+    },
+    "stage-test-mxvxbm32": {
+      "slug": "stage-test-mxvxbm32",
+      "name": "stage-test-mxvxbm32",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:10:47.823Z"
+    },
+    "live-srv-test-mxvxbm03": {
+      "slug": "live-srv-test-mxvxbm03",
+      "name": "live-srv-test-mxvxbm03",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:10:47.808Z",
+      "preferredEditorId": "vscode",
+      "preferredEditorName": "VS Code"
+    },
+    "vsmart-verify-test-mxvxblp8": {
+      "slug": "vsmart-verify-test-mxvxblp8",
+      "name": "vsmart-verify-test-mxvxblp8",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T14:10:47.328Z",
+      "framework": "JavaScript",
+      "preferredEditorId": "vsmart_code_studio",
+      "preferredEditorName": "VSmart Code Studio"
+    },
+    "sys-int-mxvu8t1a": {
+      "slug": "sys-int-mxvu8t1a",
+      "name": "sys-int-mxvu8t1a",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:44:38.044Z"
+    },
+    "stage-test-mxvu8sy2": {
+      "slug": "stage-test-mxvu8sy2",
+      "name": "stage-test-mxvu8sy2",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:44:37.900Z"
+    },
+    "live-srv-test-mxvu8sup": {
+      "slug": "live-srv-test-mxvu8sup",
+      "name": "live-srv-test-mxvu8sup",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:44:37.882Z",
+      "preferredEditorId": "vscode",
+      "preferredEditorName": "VS Code"
+    },
+    "vsmart-verify-test-mxvu8sei": {
+      "slug": "vsmart-verify-test-mxvu8sei",
+      "name": "vsmart-verify-test-mxvu8sei",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:44:37.197Z",
+      "framework": "JavaScript",
+      "preferredEditorId": "vsmart_code_studio",
+      "preferredEditorName": "VSmart Code Studio"
+    },
+    "sys-int-mxvu2t2r": {
+      "slug": "sys-int-mxvu2t2r",
+      "name": "sys-int-mxvu2t2r",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:39:58.161Z"
+    },
+    "stage-test-mxvu2szn": {
+      "slug": "stage-test-mxvu2szn",
+      "name": "stage-test-mxvu2szn",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:39:58.021Z"
+    },
+    "live-srv-test-mxvu2swo": {
+      "slug": "live-srv-test-mxvu2swo",
+      "name": "live-srv-test-mxvu2swo",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:39:58.003Z",
+      "preferredEditorId": "vscode",
+      "preferredEditorName": "VS Code"
+    },
+    "vsmart-verify-test-mxvu2sli": {
+      "slug": "vsmart-verify-test-mxvu2sli",
+      "name": "vsmart-verify-test-mxvu2sli",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:39:57.515Z",
+      "framework": "JavaScript",
+      "preferredEditorId": "vsmart_code_studio",
+      "preferredEditorName": "VSmart Code Studio"
+    },
+    "sys-int-mxvtmjj2": {
+      "slug": "sys-int-mxvtmjj2",
+      "name": "sys-int-mxvtmjj2",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:27:19.286Z"
+    },
+    "stage-test-mxvtmjg0": {
+      "slug": "stage-test-mxvtmjg0",
+      "name": "stage-test-mxvtmjg0",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:27:19.154Z"
+    },
+    "live-srv-test-mxvtmjam": {
+      "slug": "live-srv-test-mxvtmjam",
+      "name": "live-srv-test-mxvtmjam",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:27:19.102Z",
+      "preferredEditorId": "vscode",
+      "preferredEditorName": "VS Code"
+    },
+    "vsmart-verify-test-mxvtmiqw": {
+      "slug": "vsmart-verify-test-mxvtmiqw",
+      "name": "vsmart-verify-test-mxvtmiqw",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:27:18.253Z",
+      "framework": "JavaScript",
+      "preferredEditorId": "vsmart_code_studio",
+      "preferredEditorName": "VSmart Code Studio"
+    },
+    "sys-int-mxvtg2q1": {
+      "slug": "sys-int-mxvtg2q1",
+      "name": "sys-int-mxvtg2q1",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:22:17.571Z"
+    },
+    "stage-test-mxvtg2n6": {
+      "slug": "stage-test-mxvtg2n6",
+      "name": "stage-test-mxvtg2n6",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:22:17.443Z"
+    },
+    "live-srv-test-mxvtg2k3": {
+      "slug": "live-srv-test-mxvtg2k3",
+      "name": "live-srv-test-mxvtg2k3",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:22:17.427Z",
+      "preferredEditorId": "vscode",
+      "preferredEditorName": "VS Code"
+    },
+    "vsmart-verify-test-mxvtg23l": {
+      "slug": "vsmart-verify-test-mxvtg23l",
+      "name": "vsmart-verify-test-mxvtg23l",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:22:16.742Z",
+      "framework": "JavaScript",
+      "preferredEditorId": "vsmart_code_studio",
+      "preferredEditorName": "VSmart Code Studio"
+    },
+    "sys-int-mxvt92t4": {
+      "slug": "sys-int-mxvt92t4",
+      "name": "sys-int-mxvt92t4",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:16:51.090Z"
+    },
+    "stage-test-mxvt92q7": {
+      "slug": "stage-test-mxvt92q7",
+      "name": "stage-test-mxvt92q7",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:16:50.961Z"
+    },
+    "live-srv-test-mxvt92mz": {
+      "slug": "live-srv-test-mxvt92mz",
+      "name": "live-srv-test-mxvt92mz",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:16:50.946Z",
+      "preferredEditorId": "vscode",
+      "preferredEditorName": "VS Code"
+    },
+    "vsmart-verify-test-mxvt922c": {
+      "slug": "vsmart-verify-test-mxvt922c",
+      "name": "vsmart-verify-test-mxvt922c",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T12:16:50.105Z",
+      "framework": "JavaScript",
+      "preferredEditorId": "vsmart_code_studio",
+      "preferredEditorName": "VSmart Code Studio"
+    },
+    "sys-int-mxvsfbzs": {
+      "slug": "sys-int-mxvsfbzs",
+      "name": "sys-int-mxvsfbzs",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T11:53:43.305Z"
+    },
+    "stage-test-mxvsfby3": {
+      "slug": "stage-test-mxvsfby3",
+      "name": "stage-test-mxvsfby3",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T11:53:43.228Z"
+    },
+    "live-srv-test-mxvsfbw3": {
+      "slug": "live-srv-test-mxvsfbw3",
+      "name": "live-srv-test-mxvsfbw3",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T11:53:43.214Z",
+      "preferredEditorId": "vscode",
+      "preferredEditorName": "VS Code"
+    },
+    "vsmart-verify-test-mxvsfbpk": {
+      "slug": "vsmart-verify-test-mxvsfbpk",
+      "name": "vsmart-verify-test-mxvsfbpk",
+      "keyFiles": [],
+      "notes": {},
+      "updatedAt": "2026-12-20T11:53:42.922Z",
+      "framework": "JavaScript",
+      "preferredEditorId": "vsmart_code_studio",
+      "preferredEditorName": "VSmart Code Studio"
+    }
+  }
+}

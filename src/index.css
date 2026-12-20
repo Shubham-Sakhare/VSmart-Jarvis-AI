@@ -1,0 +1,1236 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Default Theme: Cyber Cyan (Obsidian Sapphire + Electric Cyan / Azure / Soft Indigo) */
+    --vsmart-bg-base: #030712;
+    --vsmart-bg-top: #04091a;
+    --vsmart-bg-mid: #061126;
+    --vsmart-bg-bot: #030714;
+
+    --vsmart-glow-a: rgba(34, 211, 238, 0.20);
+    --vsmart-glow-b: rgba(59, 130, 246, 0.16);
+    --vsmart-glow-c: rgba(99, 102, 241, 0.13);
+    --vsmart-glow-d: rgba(14, 165, 233, 0.14);
+    --vsmart-glow-e: rgba(129, 140, 248, 0.12);
+    --vsmart-glow-f: rgba(56, 189, 248, 0.13);
+
+    --vsmart-card-a: rgba(10, 24, 52, 0.78);
+    --vsmart-card-b: rgba(5, 13, 30, 0.88);
+    --vsmart-card-c: rgba(11, 20, 48, 0.86);
+
+    --vsmart-surface-soft: rgba(6, 18, 40, 0.68);
+    --vsmart-surface-elevated: rgba(8, 22, 48, 0.92);
+    --vsmart-header-a: rgba(5, 12, 28, 0.92);
+    --vsmart-header-b: rgba(8, 18, 40, 0.90);
+    --vsmart-sidebar-a: rgba(5, 13, 32, 0.95);
+    --vsmart-sidebar-b: rgba(4, 10, 24, 0.97);
+    --vsmart-sidebar-c: rgba(7, 13, 34, 0.98);
+
+    --vsmart-accent: #22d3ee;
+    --vsmart-accent-2: #3b82f6;
+    --vsmart-accent-3: #818cf8;
+    --vsmart-accent-text: #a5f3fc;
+    --vsmart-muted-text: rgba(186, 230, 253, 0.72);
+    --vsmart-line: rgba(103, 232, 249, 0.18);
+    --vsmart-border: rgba(56, 189, 248, 0.28);
+    --vsmart-btn-soft-bg: rgba(14, 165, 233, 0.16);
+    --vsmart-btn-soft-hover: rgba(34, 211, 238, 0.26);
+
+    --vsmart-rim-a: rgba(34, 211, 238, 0.78);
+    --vsmart-rim-b: rgba(56, 189, 248, 0.52);
+    --vsmart-rim-c: rgba(59, 130, 246, 0.56);
+    --vsmart-rim-d: rgba(129, 140, 248, 0.66);
+
+    --vsmart-shadow-a: rgba(34, 211, 238, 0.44);
+    --vsmart-shadow-b: rgba(59, 130, 246, 0.36);
+    --vsmart-rail-a: rgba(34, 211, 238, 0.92);
+    --vsmart-rail-b: rgba(129, 140, 248, 0.85);
+    --vsmart-scrollbar: rgba(56, 189, 248, 0.24);
+    --vsmart-scrollbar-hover: rgba(34, 211, 238, 0.48);
+  }
+
+  :root[data-vsmart-theme='royal_purple'] {
+    /* Royal Purple (Deep Midnight Plum + Soft Violet / Electric Purple / Rose Orchid) */
+    --vsmart-bg-base: #06040f;
+    --vsmart-bg-top: #090518;
+    --vsmart-bg-mid: #100926;
+    --vsmart-bg-bot: #060412;
+
+    --vsmart-glow-a: rgba(167, 139, 250, 0.22);
+    --vsmart-glow-b: rgba(168, 85, 247, 0.18);
+    --vsmart-glow-c: rgba(236, 72, 153, 0.13);
+    --vsmart-glow-d: rgba(139, 92, 246, 0.16);
+    --vsmart-glow-e: rgba(244, 114, 182, 0.13);
+    --vsmart-glow-f: rgba(192, 132, 252, 0.15);
+
+    --vsmart-card-a: rgba(28, 16, 56, 0.80);
+    --vsmart-card-b: rgba(14, 8, 32, 0.90);
+    --vsmart-card-c: rgba(34, 14, 52, 0.86);
+
+    --vsmart-surface-soft: rgba(22, 12, 46, 0.70);
+    --vsmart-surface-elevated: rgba(26, 14, 52, 0.94);
+    --vsmart-header-a: rgba(12, 7, 26, 0.92);
+    --vsmart-header-b: rgba(24, 10, 42, 0.90);
+    --vsmart-sidebar-a: rgba(14, 8, 32, 0.96);
+    --vsmart-sidebar-b: rgba(10, 6, 24, 0.97);
+    --vsmart-sidebar-c: rgba(20, 8, 36, 0.98);
+
+    --vsmart-accent: #c084fc;
+    --vsmart-accent-2: #a855f7;
+    --vsmart-accent-3: #f472b6;
+    --vsmart-accent-text: #e9d5ff;
+    --vsmart-muted-text: rgba(233, 213, 255, 0.72);
+    --vsmart-line: rgba(192, 132, 252, 0.20);
+    --vsmart-border: rgba(192, 132, 252, 0.30);
+    --vsmart-btn-soft-bg: rgba(168, 85, 247, 0.18);
+    --vsmart-btn-soft-hover: rgba(192, 132, 252, 0.28);
+
+    --vsmart-rim-a: rgba(192, 132, 252, 0.82);
+    --vsmart-rim-b: rgba(139, 92, 246, 0.56);
+    --vsmart-rim-c: rgba(168, 85, 247, 0.60);
+    --vsmart-rim-d: rgba(244, 114, 182, 0.72);
+
+    --vsmart-shadow-a: rgba(168, 85, 247, 0.48);
+    --vsmart-shadow-b: rgba(244, 114, 182, 0.36);
+    --vsmart-rail-a: rgba(192, 132, 252, 0.92);
+    --vsmart-rail-b: rgba(244, 114, 182, 0.86);
+    --vsmart-scrollbar: rgba(192, 132, 252, 0.26);
+    --vsmart-scrollbar-hover: rgba(216, 180, 254, 0.50);
+  }
+
+  :root[data-vsmart-theme='emerald_matrix'] {
+    /* Emerald Matrix (Deep Obsidian Teal + Crisp Emerald / Ocean Teal / Electric Aqua) */
+    --vsmart-bg-base: #020b0e;
+    --vsmart-bg-top: #020e12;
+    --vsmart-bg-mid: #04181e;
+    --vsmart-bg-bot: #020a0d;
+
+    --vsmart-glow-a: rgba(52, 211, 153, 0.20);
+    --vsmart-glow-b: rgba(20, 184, 166, 0.16);
+    --vsmart-glow-c: rgba(34, 211, 238, 0.13);
+    --vsmart-glow-d: rgba(16, 185, 129, 0.16);
+    --vsmart-glow-e: rgba(45, 212, 191, 0.14);
+    --vsmart-glow-f: rgba(56, 189, 248, 0.12);
+
+    --vsmart-card-a: rgba(6, 36, 40, 0.80);
+    --vsmart-card-b: rgba(4, 20, 26, 0.90);
+    --vsmart-card-c: rgba(6, 30, 42, 0.86);
+
+    --vsmart-surface-soft: rgba(5, 26, 32, 0.70);
+    --vsmart-surface-elevated: rgba(6, 32, 38, 0.94);
+    --vsmart-header-a: rgba(3, 18, 22, 0.92);
+    --vsmart-header-b: rgba(4, 24, 32, 0.90);
+    --vsmart-sidebar-a: rgba(4, 22, 26, 0.96);
+    --vsmart-sidebar-b: rgba(3, 14, 18, 0.97);
+    --vsmart-sidebar-c: rgba(4, 20, 28, 0.98);
+
+    --vsmart-accent: #34d399;
+    --vsmart-accent-2: #14b8a6;
+    --vsmart-accent-3: #22d3ee;
+    --vsmart-accent-text: #a7f3d0;
+    --vsmart-muted-text: rgba(167, 243, 208, 0.72);
+    --vsmart-line: rgba(52, 211, 153, 0.19);
+    --vsmart-border: rgba(52, 211, 153, 0.28);
+    --vsmart-btn-soft-bg: rgba(16, 185, 129, 0.16);
+    --vsmart-btn-soft-hover: rgba(52, 211, 153, 0.26);
+
+    --vsmart-rim-a: rgba(52, 211, 153, 0.80);
+    --vsmart-rim-b: rgba(45, 212, 191, 0.56);
+    --vsmart-rim-c: rgba(20, 184, 166, 0.58);
+    --vsmart-rim-d: rgba(34, 211, 238, 0.70);
+
+    --vsmart-shadow-a: rgba(16, 185, 129, 0.46);
+    --vsmart-shadow-b: rgba(34, 211, 238, 0.34);
+    --vsmart-rail-a: rgba(52, 211, 153, 0.92);
+    --vsmart-rail-b: rgba(34, 211, 238, 0.85);
+    --vsmart-scrollbar: rgba(52, 211, 153, 0.24);
+    --vsmart-scrollbar-hover: rgba(52, 211, 153, 0.48);
+  }
+
+  :root[data-vsmart-theme='neon_blue'] {
+    --vsmart-bg-base: #030714; --vsmart-bg-top: #040a1e; --vsmart-bg-mid: #081534; --vsmart-bg-bot: #030612;
+    --vsmart-glow-a: rgba(59, 130, 246, 0.24); --vsmart-glow-b: rgba(37, 99, 235, 0.18); --vsmart-glow-c: rgba(96, 165, 250, 0.14);
+    --vsmart-glow-d: rgba(59, 130, 246, 0.16); --vsmart-glow-e: rgba(147, 197, 253, 0.12); --vsmart-glow-f: rgba(96, 165, 250, 0.14);
+    --vsmart-card-a: rgba(12, 26, 62, 0.80); --vsmart-card-b: rgba(6, 14, 38, 0.90); --vsmart-card-c: rgba(10, 22, 54, 0.86);
+    --vsmart-surface-soft: rgba(8, 20, 48, 0.70); --vsmart-surface-elevated: rgba(10, 24, 58, 0.94);
+    --vsmart-header-a: rgba(5, 11, 30, 0.92); --vsmart-header-b: rgba(9, 20, 48, 0.90);
+    --vsmart-sidebar-a: rgba(5, 13, 36, 0.96); --vsmart-sidebar-b: rgba(4, 10, 28, 0.97); --vsmart-sidebar-c: rgba(8, 18, 44, 0.98);
+    --vsmart-accent: #60a5fa; --vsmart-accent-2: #3b82f6; --vsmart-accent-3: #93c5fd; --vsmart-accent-text: #dbeafe;
+    --vsmart-muted-text: rgba(191, 219, 254, 0.72); --vsmart-line: rgba(96, 165, 250, 0.22); --vsmart-border: rgba(96, 165, 250, 0.34);
+    --vsmart-btn-soft-bg: rgba(59, 130, 246, 0.18); --vsmart-btn-soft-hover: rgba(96, 165, 250, 0.28);
+    --vsmart-rim-a: rgba(96, 165, 250, 0.85); --vsmart-rim-b: rgba(59, 130, 246, 0.58); --vsmart-rim-c: rgba(37, 99, 235, 0.60); --vsmart-rim-d: rgba(147, 197, 253, 0.70);
+    --vsmart-shadow-a: rgba(59, 130, 246, 0.48); --vsmart-shadow-b: rgba(96, 165, 250, 0.36);
+    --vsmart-rail-a: rgba(96, 165, 250, 0.94); --vsmart-rail-b: rgba(59, 130, 246, 0.88);
+    --vsmart-scrollbar: rgba(96, 165, 250, 0.26); --vsmart-scrollbar-hover: rgba(147, 197, 253, 0.50);
+  }
+
+  :root[data-vsmart-theme='crimson_pulse'] {
+    --vsmart-bg-base: #0d0306; --vsmart-bg-top: #140509; --vsmart-bg-mid: #200810; --vsmart-bg-bot: #0b0205;
+    --vsmart-glow-a: rgba(244, 63, 94, 0.22); --vsmart-glow-b: rgba(225, 29, 72, 0.18); --vsmart-glow-c: rgba(251, 113, 133, 0.14);
+    --vsmart-glow-d: rgba(244, 63, 94, 0.16); --vsmart-glow-e: rgba(253, 164, 175, 0.12); --vsmart-glow-f: rgba(225, 29, 72, 0.14);
+    --vsmart-card-a: rgba(46, 12, 22, 0.80); --vsmart-card-b: rgba(24, 6, 12, 0.90); --vsmart-card-c: rgba(38, 10, 18, 0.86);
+    --vsmart-surface-soft: rgba(34, 8, 16, 0.72); --vsmart-surface-elevated: rgba(42, 10, 20, 0.94);
+    --vsmart-header-a: rgba(20, 5, 10, 0.92); --vsmart-header-b: rgba(34, 8, 16, 0.90);
+    --vsmart-sidebar-a: rgba(24, 6, 12, 0.96); --vsmart-sidebar-b: rgba(16, 4, 8, 0.97); --vsmart-sidebar-c: rgba(30, 8, 15, 0.98);
+    --vsmart-accent: #fb7185; --vsmart-accent-2: #f43f5e; --vsmart-accent-3: #fda4af; --vsmart-accent-text: #ffe4e6;
+    --vsmart-muted-text: rgba(254, 205, 211, 0.72); --vsmart-line: rgba(244, 63, 94, 0.22); --vsmart-border: rgba(251, 113, 133, 0.34);
+    --vsmart-btn-soft-bg: rgba(244, 63, 94, 0.18); --vsmart-btn-soft-hover: rgba(251, 113, 133, 0.28);
+    --vsmart-rim-a: rgba(251, 113, 133, 0.84); --vsmart-rim-b: rgba(244, 63, 94, 0.60); --vsmart-rim-c: rgba(225, 29, 72, 0.62); --vsmart-rim-d: rgba(253, 164, 175, 0.70);
+    --vsmart-shadow-a: rgba(244, 63, 94, 0.48); --vsmart-shadow-b: rgba(225, 29, 72, 0.36);
+    --vsmart-rail-a: rgba(251, 113, 133, 0.94); --vsmart-rail-b: rgba(244, 63, 94, 0.86);
+    --vsmart-scrollbar: rgba(244, 63, 94, 0.26); --vsmart-scrollbar-hover: rgba(251, 113, 133, 0.50);
+  }
+
+  :root[data-vsmart-theme='amber_gold'] {
+    --vsmart-bg-base: #0c0802; --vsmart-bg-top: #140d03; --vsmart-bg-mid: #201504; --vsmart-bg-bot: #0a0602;
+    --vsmart-glow-a: rgba(251, 191, 36, 0.20); --vsmart-glow-b: rgba(245, 158, 11, 0.16); --vsmart-glow-c: rgba(253, 224, 71, 0.12);
+    --vsmart-glow-d: rgba(245, 158, 11, 0.15); --vsmart-glow-e: rgba(254, 240, 138, 0.11); --vsmart-glow-f: rgba(217, 119, 6, 0.14);
+    --vsmart-card-a: rgba(44, 28, 8, 0.80); --vsmart-card-b: rgba(24, 15, 4, 0.90); --vsmart-card-c: rgba(36, 22, 6, 0.86);
+    --vsmart-surface-soft: rgba(32, 20, 6, 0.72); --vsmart-surface-elevated: rgba(40, 26, 8, 0.94);
+    --vsmart-header-a: rgba(18, 12, 3, 0.92); --vsmart-header-b: rgba(32, 20, 6, 0.90);
+    --vsmart-sidebar-a: rgba(22, 14, 4, 0.96); --vsmart-sidebar-b: rgba(14, 9, 2, 0.97); --vsmart-sidebar-c: rgba(28, 18, 5, 0.98);
+    --vsmart-accent: #fbbf24; --vsmart-accent-2: #f59e0b; --vsmart-accent-3: #fde047; --vsmart-accent-text: #fef3c7;
+    --vsmart-muted-text: rgba(254, 240, 138, 0.70); --vsmart-line: rgba(251, 191, 36, 0.22); --vsmart-border: rgba(251, 191, 36, 0.34);
+    --vsmart-btn-soft-bg: rgba(245, 158, 11, 0.18); --vsmart-btn-soft-hover: rgba(251, 191, 36, 0.28);
+    --vsmart-rim-a: rgba(251, 191, 36, 0.84); --vsmart-rim-b: rgba(245, 158, 11, 0.58); --vsmart-rim-c: rgba(217, 119, 6, 0.58); --vsmart-rim-d: rgba(253, 224, 71, 0.70);
+    --vsmart-shadow-a: rgba(245, 158, 11, 0.46); --vsmart-shadow-b: rgba(251, 191, 36, 0.32);
+    --vsmart-rail-a: rgba(251, 191, 36, 0.94); --vsmart-rail-b: rgba(245, 158, 11, 0.86);
+    --vsmart-scrollbar: rgba(251, 191, 36, 0.24); --vsmart-scrollbar-hover: rgba(253, 224, 71, 0.48);
+  }
+
+  :root[data-vsmart-theme='aurora_borealis'] {
+    --vsmart-bg-base: #020a10; --vsmart-bg-top: #031018; --vsmart-bg-mid: #051b2a; --vsmart-bg-bot: #040814;
+    --vsmart-glow-a: rgba(52, 211, 153, 0.21); --vsmart-glow-b: rgba(34, 211, 238, 0.18); --vsmart-glow-c: rgba(129, 140, 248, 0.16);
+    --vsmart-glow-d: rgba(16, 185, 129, 0.16); --vsmart-glow-e: rgba(99, 102, 241, 0.14); --vsmart-glow-f: rgba(45, 212, 191, 0.14);
+    --vsmart-card-a: rgba(6, 32, 44, 0.80); --vsmart-card-b: rgba(8, 18, 38, 0.90); --vsmart-card-c: rgba(14, 22, 52, 0.86);
+    --vsmart-surface-soft: rgba(6, 24, 36, 0.70); --vsmart-surface-elevated: rgba(8, 28, 44, 0.94);
+    --vsmart-header-a: rgba(3, 18, 26, 0.92); --vsmart-header-b: rgba(10, 18, 42, 0.90);
+    --vsmart-sidebar-a: rgba(4, 20, 30, 0.96); --vsmart-sidebar-b: rgba(4, 12, 24, 0.97); --vsmart-sidebar-c: rgba(10, 16, 40, 0.98);
+    --vsmart-accent: #34d399; --vsmart-accent-2: #22d3ee; --vsmart-accent-3: #818cf8; --vsmart-accent-text: #a7f3d0;
+    --vsmart-muted-text: rgba(165, 243, 252, 0.72); --vsmart-line: rgba(52, 211, 153, 0.20); --vsmart-border: rgba(129, 140, 248, 0.32);
+    --vsmart-btn-soft-bg: rgba(34, 211, 238, 0.16); --vsmart-btn-soft-hover: rgba(52, 211, 153, 0.26);
+    --vsmart-rim-a: rgba(52, 211, 153, 0.84); --vsmart-rim-b: rgba(34, 211, 238, 0.62); --vsmart-rim-c: rgba(99, 102, 241, 0.62); --vsmart-rim-d: rgba(129, 140, 248, 0.76);
+    --vsmart-shadow-a: rgba(52, 211, 153, 0.44); --vsmart-shadow-b: rgba(129, 140, 248, 0.38);
+    --vsmart-rail-a: rgba(52, 211, 153, 0.94); --vsmart-rail-b: rgba(129, 140, 248, 0.90);
+    --vsmart-scrollbar: rgba(34, 211, 238, 0.24); --vsmart-scrollbar-hover: rgba(52, 211, 153, 0.48);
+  }
+
+  :root[data-vsmart-theme='sunset_cyber'] {
+    --vsmart-bg-base: #0d0409; --vsmart-bg-top: #15070c; --vsmart-bg-mid: #240c14; --vsmart-bg-bot: #0c040c;
+    --vsmart-glow-a: rgba(251, 146, 60, 0.22); --vsmart-glow-b: rgba(244, 63, 94, 0.18); --vsmart-glow-c: rgba(236, 72, 153, 0.16);
+    --vsmart-glow-d: rgba(251, 191, 36, 0.14); --vsmart-glow-e: rgba(236, 72, 153, 0.14); --vsmart-glow-f: rgba(249, 115, 22, 0.14);
+    --vsmart-card-a: rgba(44, 16, 20, 0.80); --vsmart-card-b: rgba(26, 8, 20, 0.90); --vsmart-card-c: rgba(40, 10, 28, 0.86);
+    --vsmart-surface-soft: rgba(34, 10, 20, 0.72); --vsmart-surface-elevated: rgba(42, 12, 26, 0.94);
+    --vsmart-header-a: rgba(22, 8, 12, 0.92); --vsmart-header-b: rgba(34, 10, 24, 0.90);
+    --vsmart-sidebar-a: rgba(24, 8, 16, 0.96); --vsmart-sidebar-b: rgba(16, 5, 12, 0.97); --vsmart-sidebar-c: rgba(30, 8, 24, 0.98);
+    --vsmart-accent: #fb923c; --vsmart-accent-2: #f43f5e; --vsmart-accent-3: #ec4899; --vsmart-accent-text: #ffedd5;
+    --vsmart-muted-text: rgba(254, 215, 170, 0.72); --vsmart-line: rgba(251, 146, 60, 0.22); --vsmart-border: rgba(236, 72, 153, 0.32);
+    --vsmart-btn-soft-bg: rgba(249, 115, 22, 0.18); --vsmart-btn-soft-hover: rgba(236, 72, 153, 0.28);
+    --vsmart-rim-a: rgba(251, 146, 60, 0.86); --vsmart-rim-b: rgba(244, 63, 94, 0.64); --vsmart-rim-c: rgba(236, 72, 153, 0.66); --vsmart-rim-d: rgba(251, 191, 36, 0.70);
+    --vsmart-shadow-a: rgba(249, 115, 22, 0.44); --vsmart-shadow-b: rgba(236, 72, 153, 0.38);
+    --vsmart-rail-a: rgba(251, 146, 60, 0.94); --vsmart-rail-b: rgba(236, 72, 153, 0.90);
+    --vsmart-scrollbar: rgba(251, 146, 60, 0.26); --vsmart-scrollbar-hover: rgba(236, 72, 153, 0.50);
+  }
+
+  :root[data-vsmart-theme='synthwave_neon'] {
+    --vsmart-bg-base: #070212; --vsmart-bg-top: #0d0420; --vsmart-bg-mid: #160832; --vsmart-bg-bot: #04081a;
+    --vsmart-glow-a: rgba(244, 63, 158, 0.23); --vsmart-glow-b: rgba(168, 85, 247, 0.18); --vsmart-glow-c: rgba(0, 242, 255, 0.16);
+    --vsmart-glow-d: rgba(236, 72, 153, 0.16); --vsmart-glow-e: rgba(34, 211, 238, 0.15); --vsmart-glow-f: rgba(192, 132, 252, 0.14);
+    --vsmart-card-a: rgba(34, 12, 54, 0.80); --vsmart-card-b: rgba(12, 10, 38, 0.90); --vsmart-card-c: rgba(10, 24, 48, 0.86);
+    --vsmart-surface-soft: rgba(24, 8, 42, 0.72); --vsmart-surface-elevated: rgba(26, 10, 50, 0.94);
+    --vsmart-header-a: rgba(18, 6, 32, 0.92); --vsmart-header-b: rgba(8, 20, 42, 0.90);
+    --vsmart-sidebar-a: rgba(18, 6, 34, 0.96); --vsmart-sidebar-b: rgba(10, 4, 22, 0.97); --vsmart-sidebar-c: rgba(8, 18, 38, 0.98);
+    --vsmart-accent: #f472b6; --vsmart-accent-2: #a855f7; --vsmart-accent-3: #22d3ee; --vsmart-accent-text: #fce7f3;
+    --vsmart-muted-text: rgba(249, 168, 212, 0.72); --vsmart-line: rgba(244, 114, 182, 0.22); --vsmart-border: rgba(34, 211, 238, 0.32);
+    --vsmart-btn-soft-bg: rgba(236, 72, 153, 0.18); --vsmart-btn-soft-hover: rgba(34, 211, 238, 0.26);
+    --vsmart-rim-a: rgba(244, 114, 182, 0.86); --vsmart-rim-b: rgba(168, 85, 247, 0.64); --vsmart-rim-c: rgba(34, 211, 238, 0.68); --vsmart-rim-d: rgba(0, 242, 255, 0.78);
+    --vsmart-shadow-a: rgba(236, 72, 153, 0.46); --vsmart-shadow-b: rgba(0, 242, 255, 0.38);
+    --vsmart-rail-a: rgba(244, 114, 182, 0.95); --vsmart-rail-b: rgba(0, 242, 255, 0.92);
+    --vsmart-scrollbar: rgba(244, 114, 182, 0.26); --vsmart-scrollbar-hover: rgba(34, 211, 238, 0.50);
+  }
+
+  :root[data-vsmart-theme='plasma_ocean'] {
+    --vsmart-bg-base: #020814; --vsmart-bg-top: #040d20; --vsmart-bg-mid: #081834; --vsmart-bg-bot: #05051a;
+    --vsmart-glow-a: rgba(45, 212, 191, 0.20); --vsmart-glow-b: rgba(59, 130, 246, 0.18); --vsmart-glow-c: rgba(139, 92, 246, 0.17);
+    --vsmart-glow-d: rgba(20, 184, 166, 0.15); --vsmart-glow-e: rgba(139, 92, 246, 0.14); --vsmart-glow-f: rgba(96, 165, 250, 0.14);
+    --vsmart-card-a: rgba(8, 28, 52, 0.80); --vsmart-card-b: rgba(10, 14, 38, 0.90); --vsmart-card-c: rgba(18, 14, 48, 0.86);
+    --vsmart-surface-soft: rgba(6, 22, 42, 0.70); --vsmart-surface-elevated: rgba(10, 24, 52, 0.94);
+    --vsmart-header-a: rgba(4, 18, 34, 0.92); --vsmart-header-b: rgba(14, 12, 40, 0.90);
+    --vsmart-sidebar-a: rgba(4, 18, 36, 0.96); --vsmart-sidebar-b: rgba(6, 10, 26, 0.97); --vsmart-sidebar-c: rgba(12, 12, 38, 0.98);
+    --vsmart-accent: #2dd4bf; --vsmart-accent-2: #3b82f6; --vsmart-accent-3: #8b5cf6; --vsmart-accent-text: #ccfbf1;
+    --vsmart-muted-text: rgba(153, 246, 228, 0.72); --vsmart-line: rgba(45, 212, 191, 0.20); --vsmart-border: rgba(139, 92, 246, 0.32);
+    --vsmart-btn-soft-bg: rgba(45, 212, 191, 0.16); --vsmart-btn-soft-hover: rgba(139, 92, 246, 0.26);
+    --vsmart-rim-a: rgba(45, 212, 191, 0.84); --vsmart-rim-b: rgba(59, 130, 246, 0.62); --vsmart-rim-c: rgba(139, 92, 246, 0.64); --vsmart-rim-d: rgba(167, 139, 250, 0.72);
+    --vsmart-shadow-a: rgba(45, 212, 191, 0.44); --vsmart-shadow-b: rgba(139, 92, 246, 0.38);
+    --vsmart-rail-a: rgba(45, 212, 191, 0.94); --vsmart-rail-b: rgba(139, 92, 246, 0.90);
+    --vsmart-scrollbar: rgba(45, 212, 191, 0.24); --vsmart-scrollbar-hover: rgba(139, 92, 246, 0.48);
+  }
+
+  :root[data-vsmart-theme='magma_core'] {
+    --vsmart-bg-base: #0e0402; --vsmart-bg-top: #180603; --vsmart-bg-mid: #280a06; --vsmart-bg-bot: #0c0204;
+    --vsmart-glow-a: rgba(249, 115, 22, 0.22); --vsmart-glow-b: rgba(239, 68, 68, 0.18); --vsmart-glow-c: rgba(225, 29, 72, 0.15);
+    --vsmart-glow-d: rgba(251, 146, 60, 0.15); --vsmart-glow-e: rgba(225, 29, 72, 0.14); --vsmart-glow-f: rgba(244, 63, 94, 0.13);
+    --vsmart-card-a: rgba(48, 16, 8, 0.80); --vsmart-card-b: rgba(28, 8, 6, 0.90); --vsmart-card-c: rgba(42, 10, 12, 0.86);
+    --vsmart-surface-soft: rgba(36, 10, 6, 0.72); --vsmart-surface-elevated: rgba(44, 12, 8, 0.94);
+    --vsmart-header-a: rgba(24, 7, 4, 0.92); --vsmart-header-b: rgba(36, 9, 8, 0.90);
+    --vsmart-sidebar-a: rgba(26, 8, 4, 0.96); --vsmart-sidebar-b: rgba(18, 5, 3, 0.97); --vsmart-sidebar-c: rgba(32, 8, 10, 0.98);
+    --vsmart-accent: #fb923c; --vsmart-accent-2: #ef4444; --vsmart-accent-3: #f43f5e; --vsmart-accent-text: #ffedd5;
+    --vsmart-muted-text: rgba(254, 215, 170, 0.70); --vsmart-line: rgba(249, 115, 22, 0.22); --vsmart-border: rgba(239, 68, 68, 0.34);
+    --vsmart-btn-soft-bg: rgba(249, 115, 22, 0.18); --vsmart-btn-soft-hover: rgba(239, 68, 68, 0.28);
+    --vsmart-rim-a: rgba(249, 115, 22, 0.86); --vsmart-rim-b: rgba(239, 68, 68, 0.64); --vsmart-rim-c: rgba(225, 29, 72, 0.62); --vsmart-rim-d: rgba(253, 186, 116, 0.70);
+    --vsmart-shadow-a: rgba(249, 115, 22, 0.46); --vsmart-shadow-b: rgba(225, 29, 72, 0.38);
+    --vsmart-rail-a: rgba(249, 115, 22, 0.94); --vsmart-rail-b: rgba(225, 29, 72, 0.90);
+    --vsmart-scrollbar: rgba(249, 115, 22, 0.26); --vsmart-scrollbar-hover: rgba(239, 68, 68, 0.50);
+  }
+
+  :root[data-vsmart-theme='arctic_iris'] {
+    --vsmart-bg-base: #040714; --vsmart-bg-top: #070c1e; --vsmart-bg-mid: #0e1430; --vsmart-bg-bot: #06081a;
+    --vsmart-glow-a: rgba(125, 211, 252, 0.20); --vsmart-glow-b: rgba(165, 180, 252, 0.17); --vsmart-glow-c: rgba(216, 180, 254, 0.15);
+    --vsmart-glow-d: rgba(125, 211, 252, 0.14); --vsmart-glow-e: rgba(216, 180, 254, 0.13); --vsmart-glow-f: rgba(165, 180, 252, 0.14);
+    --vsmart-card-a: rgba(16, 26, 56, 0.80); --vsmart-card-b: rgba(10, 14, 34, 0.90); --vsmart-card-c: rgba(22, 18, 52, 0.86);
+    --vsmart-surface-soft: rgba(12, 20, 44, 0.70); --vsmart-surface-elevated: rgba(16, 24, 52, 0.94);
+    --vsmart-header-a: rgba(8, 14, 32, 0.92); --vsmart-header-b: rgba(18, 16, 44, 0.90);
+    --vsmart-sidebar-a: rgba(8, 14, 34, 0.96); --vsmart-sidebar-b: rgba(6, 10, 24, 0.97); --vsmart-sidebar-c: rgba(14, 14, 40, 0.98);
+    --vsmart-accent: #7dd3fc; --vsmart-accent-2: #a5b4fc; --vsmart-accent-3: #d8b4fe; --vsmart-accent-text: #f0f9ff;
+    --vsmart-muted-text: rgba(224, 242, 254, 0.72); --vsmart-line: rgba(125, 211, 252, 0.22); --vsmart-border: rgba(216, 180, 254, 0.34);
+    --vsmart-btn-soft-bg: rgba(125, 211, 252, 0.16); --vsmart-btn-soft-hover: rgba(216, 180, 254, 0.26);
+    --vsmart-rim-a: rgba(125, 211, 252, 0.84); --vsmart-rim-b: rgba(165, 180, 252, 0.62); --vsmart-rim-c: rgba(216, 180, 254, 0.66); --vsmart-rim-d: rgba(224, 242, 254, 0.72);
+    --vsmart-shadow-a: rgba(125, 211, 252, 0.42); --vsmart-shadow-b: rgba(216, 180, 254, 0.36);
+    --vsmart-rail-a: rgba(125, 211, 252, 0.94); --vsmart-rail-b: rgba(216, 180, 254, 0.90);
+    --vsmart-scrollbar: rgba(125, 211, 252, 0.24); --vsmart-scrollbar-hover: rgba(216, 180, 254, 0.48);
+  }
+
+  :root[data-vsmart-theme='cosmic_rose'] {
+    --vsmart-bg-base: #0c0410; --vsmart-bg-top: #14061a; --vsmart-bg-mid: #220b2a; --vsmart-bg-bot: #090414;
+    --vsmart-glow-a: rgba(251, 113, 133, 0.22); --vsmart-glow-b: rgba(232, 121, 249, 0.18); --vsmart-glow-c: rgba(139, 92, 246, 0.16);
+    --vsmart-glow-d: rgba(244, 114, 182, 0.15); --vsmart-glow-e: rgba(168, 85, 247, 0.14); --vsmart-glow-f: rgba(251, 113, 133, 0.14);
+    --vsmart-card-a: rgba(42, 14, 42, 0.80); --vsmart-card-b: rgba(22, 8, 30, 0.90); --vsmart-card-c: rgba(32, 12, 46, 0.86);
+    --vsmart-surface-soft: rgba(30, 10, 34, 0.72); --vsmart-surface-elevated: rgba(36, 12, 42, 0.94);
+    --vsmart-header-a: rgba(20, 6, 24, 0.92); --vsmart-header-b: rgba(28, 10, 38, 0.90);
+    --vsmart-sidebar-a: rgba(22, 8, 28, 0.96); --vsmart-sidebar-b: rgba(14, 5, 20, 0.97); --vsmart-sidebar-c: rgba(24, 8, 36, 0.98);
+    --vsmart-accent: #fb7185; --vsmart-accent-2: #e879f9; --vsmart-accent-3: #8b5cf6; --vsmart-accent-text: #ffe4e6;
+    --vsmart-muted-text: rgba(253, 164, 175, 0.72); --vsmart-line: rgba(251, 113, 133, 0.22); --vsmart-border: rgba(232, 121, 249, 0.34);
+    --vsmart-btn-soft-bg: rgba(232, 121, 249, 0.18); --vsmart-btn-soft-hover: rgba(251, 113, 133, 0.28);
+    --vsmart-rim-a: rgba(251, 113, 133, 0.85); --vsmart-rim-b: rgba(232, 121, 249, 0.64); --vsmart-rim-c: rgba(139, 92, 246, 0.62); --vsmart-rim-d: rgba(254, 205, 211, 0.70);
+    --vsmart-shadow-a: rgba(251, 113, 133, 0.44); --vsmart-shadow-b: rgba(139, 92, 246, 0.38);
+    --vsmart-rail-a: rgba(251, 113, 133, 0.94); --vsmart-rail-b: rgba(168, 85, 247, 0.90);
+    --vsmart-scrollbar: rgba(232, 121, 249, 0.26); --vsmart-scrollbar-hover: rgba(251, 113, 133, 0.50);
+  }
+
+  :root[data-vsmart-theme='toxic_lime'] {
+    --vsmart-bg-base: #040b06; --vsmart-bg-top: #07120a; --vsmart-bg-mid: #0d2014; --vsmart-bg-bot: #030a0c;
+    --vsmart-glow-a: rgba(163, 230, 53, 0.20); --vsmart-glow-b: rgba(34, 197, 94, 0.16); --vsmart-glow-c: rgba(20, 184, 166, 0.14);
+    --vsmart-glow-d: rgba(132, 204, 22, 0.15); --vsmart-glow-e: rgba(45, 212, 191, 0.12); --vsmart-glow-f: rgba(74, 222, 128, 0.13);
+    --vsmart-card-a: rgba(16, 36, 18, 0.80); --vsmart-card-b: rgba(8, 22, 14, 0.90); --vsmart-card-c: rgba(10, 32, 28, 0.86);
+    --vsmart-surface-soft: rgba(10, 26, 16, 0.72); --vsmart-surface-elevated: rgba(12, 32, 20, 0.94);
+    --vsmart-header-a: rgba(6, 18, 10, 0.92); --vsmart-header-b: rgba(8, 24, 20, 0.90);
+    --vsmart-sidebar-a: rgba(7, 20, 12, 0.96); --vsmart-sidebar-b: rgba(4, 14, 8, 0.97); --vsmart-sidebar-c: rgba(6, 20, 18, 0.98);
+    --vsmart-accent: #a3e635; --vsmart-accent-2: #22c55e; --vsmart-accent-3: #2dd4bf; --vsmart-accent-text: #ecfccb;
+    --vsmart-muted-text: rgba(217, 249, 157, 0.70); --vsmart-line: rgba(163, 230, 53, 0.22); --vsmart-border: rgba(45, 212, 191, 0.30);
+    --vsmart-btn-soft-bg: rgba(132, 204, 22, 0.16); --vsmart-btn-soft-hover: rgba(45, 212, 191, 0.26);
+    --vsmart-rim-a: rgba(163, 230, 53, 0.84); --vsmart-rim-b: rgba(34, 197, 94, 0.60); --vsmart-rim-c: rgba(20, 184, 166, 0.60); --vsmart-rim-d: rgba(217, 249, 157, 0.68);
+    --vsmart-shadow-a: rgba(132, 204, 22, 0.44); --vsmart-shadow-b: rgba(20, 184, 166, 0.34);
+    --vsmart-rail-a: rgba(163, 230, 53, 0.94); --vsmart-rail-b: rgba(20, 184, 166, 0.88);
+    --vsmart-scrollbar: rgba(163, 230, 53, 0.24); --vsmart-scrollbar-hover: rgba(45, 212, 191, 0.48);
+  }
+
+  :root[data-vsmart-theme='titanium_ice'] {
+    --vsmart-bg-base: #060910; --vsmart-bg-top: #090e18; --vsmart-bg-mid: #121b2c; --vsmart-bg-bot: #05080f;
+    --vsmart-glow-a: rgba(203, 213, 225, 0.18); --vsmart-glow-b: rgba(56, 189, 248, 0.14); --vsmart-glow-c: rgba(148, 163, 184, 0.14);
+    --vsmart-glow-d: rgba(226, 232, 240, 0.12); --vsmart-glow-e: rgba(125, 211, 252, 0.12); --vsmart-glow-f: rgba(100, 116, 139, 0.14);
+    --vsmart-card-a: rgba(24, 34, 52, 0.80); --vsmart-card-b: rgba(12, 18, 30, 0.90); --vsmart-card-c: rgba(20, 28, 44, 0.86);
+    --vsmart-surface-soft: rgba(16, 24, 38, 0.72); --vsmart-surface-elevated: rgba(20, 30, 48, 0.94);
+    --vsmart-header-a: rgba(10, 16, 28, 0.92); --vsmart-header-b: rgba(18, 26, 42, 0.90);
+    --vsmart-sidebar-a: rgba(11, 17, 29, 0.96); --vsmart-sidebar-b: rgba(7, 11, 20, 0.97); --vsmart-sidebar-c: rgba(15, 22, 36, 0.98);
+    --vsmart-accent: #cbd5e1; --vsmart-accent-2: #38bdf8; --vsmart-accent-3: #94a3b8; --vsmart-accent-text: #f8fafc;
+    --vsmart-muted-text: rgba(203, 213, 225, 0.72); --vsmart-line: rgba(148, 163, 184, 0.24); --vsmart-border: rgba(203, 213, 225, 0.34);
+    --vsmart-btn-soft-bg: rgba(148, 163, 184, 0.16); --vsmart-btn-soft-hover: rgba(56, 189, 248, 0.24);
+    --vsmart-rim-a: rgba(226, 232, 240, 0.78); --vsmart-rim-b: rgba(148, 163, 184, 0.56); --vsmart-rim-c: rgba(56, 189, 248, 0.56); --vsmart-rim-d: rgba(203, 213, 225, 0.68);
+    --vsmart-shadow-a: rgba(148, 163, 184, 0.42); --vsmart-shadow-b: rgba(56, 189, 248, 0.32);
+    --vsmart-rail-a: rgba(226, 232, 240, 0.92); --vsmart-rail-b: rgba(56, 189, 248, 0.85);
+    --vsmart-scrollbar: rgba(148, 163, 184, 0.28); --vsmart-scrollbar-hover: rgba(226, 232, 240, 0.50);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--vsmart-bg-base);
+    color: #F1F5F9;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Custom thin scrollbars harmonized with active neon theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--vsmart-scrollbar);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--vsmart-scrollbar-hover);
+}
+
+/* Deep Obsidian Cosmic Backdrop with harmonious Neon atmospheric glow & subtle spatial dot-matrix */
+.vsmart-cosmic-bg {
+  background-color: var(--vsmart-bg-base);
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.036) 1px, transparent 1px),
+    radial-gradient(ellipse 46% 52% at 50% 42%, var(--vsmart-glow-a), transparent 64%),
+    radial-gradient(ellipse 36% 42% at 62% 34%, var(--vsmart-glow-b), transparent 62%),
+    radial-gradient(ellipse 34% 38% at 36% 58%, var(--vsmart-glow-c), transparent 62%),
+    radial-gradient(ellipse 36% 32% at 8% 12%, var(--vsmart-glow-d), transparent 58%),
+    radial-gradient(ellipse 44% 36% at 92% 88%, var(--vsmart-glow-e), transparent 60%),
+    radial-gradient(ellipse 42% 24% at 50% 98%, var(--vsmart-glow-f), transparent 64%),
+    linear-gradient(180deg, var(--vsmart-bg-top) 0%, var(--vsmart-bg-mid) 52%, var(--vsmart-bg-bot) 100%);
+  background-size: 28px 28px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-position: center center;
+  transition: background-color 280ms ease;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--vsmart-accent) 32%, transparent);
+  color: #ffffff;
+}
+
+/* Reusable Theme-Aware Frosted Controls & Surfaces */
+.vsmart-popover {
+  background: color-mix(in srgb, var(--vsmart-surface-elevated) 95%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vsmart-border) 70%, rgba(255, 255, 255, 0.08));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 24px 56px -10px rgba(0, 0, 0, 0.78),
+    0 0 28px -10px var(--vsmart-shadow-a);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+}
+
+.vsmart-modal-backdrop {
+  background: color-mix(in srgb, var(--vsmart-bg-base) 74%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.vsmart-input {
+  background: color-mix(in srgb, var(--vsmart-bg-base) 58%, rgba(255, 255, 255, 0.02));
+  border: 1px solid var(--vsmart-line);
+  color: #f8fafc;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.vsmart-input::placeholder {
+  color: color-mix(in srgb, var(--vsmart-muted-text) 62%, transparent);
+}
+
+.vsmart-input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--vsmart-accent) 72%, rgba(255, 255, 255, 0.25));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--vsmart-accent) 16%, transparent);
+}
+
+.vsmart-input option {
+  background-color: var(--vsmart-bg-mid);
+  color: #f8fafc;
+}
+
+/* Reusable Theme-Aware Surface, Gradient CTA, Text & Divider Utilities */
+.vsmart-header-bg {
+  background:
+    radial-gradient(60% 110% at 50% 0%, color-mix(in srgb, var(--vsmart-accent) 13%, transparent) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 36%, transparent 72%),
+    linear-gradient(90deg, var(--vsmart-header-a) 0%, var(--vsmart-header-b) 100%);
+  border: 1px solid color-mix(in srgb, var(--vsmart-border) 58%, rgba(255, 255, 255, 0.14));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 18px 42px -18px rgba(0, 0, 0, 0.88),
+    0 0 28px -16px var(--vsmart-shadow-a),
+    0 0 0 1px rgba(2, 6, 23, 0.55);
+  backdrop-filter: blur(22px) saturate(155%);
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.vsmart-header-bg::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 14%;
+  right: 14%;
+  height: 1.5px;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--vsmart-accent) 28%,
+    rgba(255, 255, 255, 0.9) 50%,
+    var(--vsmart-accent-3) 72%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: command-rim-sweep 8.5s linear infinite;
+  opacity: 0.82;
+}
+
+.vsmart-sidebar-bg {
+  background: linear-gradient(
+    180deg,
+    var(--vsmart-sidebar-a) 0%,
+    var(--vsmart-sidebar-b) 55%,
+    var(--vsmart-sidebar-c) 100%
+  );
+  border-right-color: var(--vsmart-line);
+  box-shadow: 4px 0 30px -18px var(--vsmart-shadow-a);
+}
+
+.vsmart-btn-primary {
+  background: linear-gradient(125deg, var(--vsmart-accent) 0%, var(--vsmart-accent-2) 52%, var(--vsmart-accent-3) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 22px -6px var(--vsmart-shadow-a),
+    0 0 18px -8px var(--vsmart-shadow-b);
+}
+
+.vsmart-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 0 26px -4px var(--vsmart-shadow-a),
+    0 0 24px -6px var(--vsmart-shadow-b);
+}
+
+.vsmart-btn-soft {
+  background: var(--vsmart-btn-soft-bg);
+  border: 1px solid var(--vsmart-border);
+  color: var(--vsmart-accent-text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.vsmart-btn-soft:hover:not(:disabled) {
+  background: var(--vsmart-btn-soft-hover);
+  border-color: var(--vsmart-accent);
+  color: #ffffff;
+}
+
+.vsmart-chip-active {
+  background: linear-gradient(125deg, var(--vsmart-accent) 0%, var(--vsmart-accent-2) 55%, var(--vsmart-accent-3) 100%);
+  border-color: rgba(255, 255, 255, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 0 16px -4px var(--vsmart-shadow-a);
+}
+
+.vsmart-text-accent {
+  color: var(--vsmart-accent-text);
+}
+
+.vsmart-text-muted {
+  color: var(--vsmart-muted-text);
+}
+
+.vsmart-divider-h {
+  background: linear-gradient(90deg, transparent, var(--vsmart-border), transparent);
+}
+
+.vsmart-rail-top {
+  background: linear-gradient(90deg, transparent, var(--vsmart-rail-a) 35%, rgba(255, 255, 255, 0.72) 50%, var(--vsmart-rail-b) 65%, transparent);
+}
+
+.vsmart-rail-bottom {
+  background: linear-gradient(90deg, transparent, var(--vsmart-rail-a) 40%, var(--vsmart-rail-b) 70%, transparent);
+}
+
+.vsmart-dock-glow {
+  background: linear-gradient(90deg, var(--vsmart-accent), var(--vsmart-accent-2), var(--vsmart-accent-3));
+  opacity: 0.24;
+}
+
+.vsmart-menu-bg {
+  background: var(--vsmart-surface-elevated);
+  border: 1px solid var(--vsmart-border);
+  box-shadow:
+    0 16px 36px -8px rgba(2, 6, 23, 0.94),
+    0 0 24px -10px var(--vsmart-shadow-a);
+}
+
+.vsmart-tooltip-bg {
+  background: var(--vsmart-surface-elevated);
+  border: 1px solid var(--vsmart-border);
+  box-shadow:
+    0 8px 20px -4px rgba(2, 6, 23, 0.92),
+    0 0 14px -8px var(--vsmart-shadow-a);
+}
+
+.vsmart-eq-bar-active {
+  background: linear-gradient(to top, var(--vsmart-accent), var(--vsmart-accent-2), var(--vsmart-accent-3));
+  box-shadow: 0 0 10px var(--vsmart-shadow-a);
+}
+
+.vsmart-eq-bar-idle {
+  background: linear-gradient(to top, var(--vsmart-accent), var(--vsmart-accent-3));
+  opacity: 0.72;
+}
+
+/* Signature Refined Frosted Glass Card */
+.holo-neon-card {
+  position: relative;
+  background:
+    radial-gradient(80% 55% at 0% 0%, color-mix(in srgb, var(--vsmart-accent) 9%, transparent) 0%, transparent 65%),
+    radial-gradient(75% 55% at 100% 100%, color-mix(in srgb, var(--vsmart-accent-3) 8%, transparent) 0%, transparent 65%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.012) 34%, transparent 62%),
+    linear-gradient(168deg, color-mix(in srgb, var(--vsmart-card-a) 88%, transparent) 0%, color-mix(in srgb, var(--vsmart-card-b) 95%, transparent) 100%);
+  border: 1px solid color-mix(in srgb, var(--vsmart-line) 92%, rgba(255, 255, 255, 0.1));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03),
+    0 20px 44px -22px rgba(2, 6, 23, 0.96),
+    0 0 32px -18px var(--vsmart-shadow-a);
+  backdrop-filter: blur(20px) saturate(145%);
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.holo-neon-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--vsmart-rim-a) 68%, transparent) 0%,
+    transparent 32%,
+    transparent 68%,
+    color-mix(in srgb, var(--vsmart-rim-d) 52%, transparent) 100%
+  );
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  padding: 1px;
+}
+
+/* Signature Spatial Instrument HUD Panel with subtle glowing bevel & corner reticles */
+.holo-chamfer-panel {
+  position: relative;
+  border-radius: 16px 22px 16px 22px;
+  background:
+    radial-gradient(85% 60% at 6% 4%, color-mix(in srgb, var(--vsmart-accent) 11%, transparent) 0%, transparent 64%),
+    radial-gradient(80% 60% at 96% 96%, color-mix(in srgb, var(--vsmart-accent-3) 10%, transparent) 0%, transparent 64%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.068) 0%, rgba(255, 255, 255, 0.012) 34%, transparent 60%),
+    linear-gradient(168deg, color-mix(in srgb, var(--vsmart-card-a) 88%, transparent) 0%, color-mix(in srgb, var(--vsmart-card-b) 95%, transparent) 100%);
+  border: 1px solid color-mix(in srgb, var(--vsmart-line) 90%, rgba(255, 255, 255, 0.1));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 color-mix(in srgb, var(--vsmart-accent-3) 12%, transparent),
+    0 16px 36px -20px rgba(2, 6, 23, 0.96),
+    0 0 26px -18px var(--vsmart-shadow-a);
+  backdrop-filter: blur(20px) saturate(145%);
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.holo-chamfer-panel::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--vsmart-rim-a) 72%, transparent) 0%,
+    transparent 34%,
+    transparent 66%,
+    color-mix(in srgb, var(--vsmart-rim-d) 58%, transparent) 100%
+  );
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  padding: 1px;
+}
+
+.holo-chamfer-panel::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--vsmart-rail-a) 82%, transparent) 30%,
+    rgba(255, 255, 255, 0.82) 50%,
+    color-mix(in srgb, var(--vsmart-rail-b) 78%, transparent) 70%,
+    transparent
+  );
+  opacity: 0.82;
+  pointer-events: none;
+}
+
+/* Architectural L-shaped corner reticle ticks framing HUD cards */
+.holo-chamfer-wrap {
+  position: relative;
+}
+
+.holo-chamfer-wrap::before,
+.holo-chamfer-wrap::after {
+  content: '';
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0.8;
+  transition: opacity 200ms ease, width 200ms ease, height 200ms ease;
+}
+
+.holo-chamfer-wrap::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid var(--vsmart-accent);
+  border-left: 2px solid var(--vsmart-accent);
+  border-top-left-radius: 10px;
+  filter: drop-shadow(0 0 6px var(--vsmart-shadow-a));
+}
+
+.holo-chamfer-wrap::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid var(--vsmart-accent-3);
+  border-right: 2px solid var(--vsmart-accent-3);
+  border-bottom-right-radius: 10px;
+  filter: drop-shadow(0 0 6px var(--vsmart-shadow-b));
+}
+
+.holo-chamfer-wrap:hover::before,
+.holo-chamfer-wrap:hover::after {
+  opacity: 1;
+  width: 14px;
+  height: 14px;
+}
+
+/* Recessed visor trough for waveforms & live telemetry wells */
+.vsmart-visor-well {
+  background: linear-gradient(180deg, rgba(2, 6, 18, 0.56) 0%, rgba(4, 10, 24, 0.34) 100%);
+  border: 1px solid color-mix(in srgb, var(--vsmart-line) 75%, rgba(255, 255, 255, 0.06));
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Subtle orbital plinth ring anchoring center 3D hologram */
+.vsmart-stage-ring {
+  border: 1px solid color-mix(in srgb, var(--vsmart-accent) 22%, transparent);
+  box-shadow:
+    inset 0 0 42px -18px var(--vsmart-shadow-a),
+    0 0 48px -22px var(--vsmart-shadow-b);
+}
+
+.holo-tile-btn {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, transparent 45%),
+    color-mix(in srgb, var(--vsmart-surface-soft) 72%, rgba(255, 255, 255, 0.02));
+  border: 1px solid color-mix(in srgb, var(--vsmart-line) 80%, rgba(255, 255, 255, 0.07));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.holo-tile-btn:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--vsmart-accent) 70%, rgba(255, 255, 255, 0.18));
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, transparent 45%),
+    linear-gradient(135deg, color-mix(in srgb, var(--vsmart-accent) 18%, transparent) 0%, color-mix(in srgb, var(--vsmart-accent-3) 14%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 10px 22px -12px var(--vsmart-shadow-a);
+}
+
+/* Vibrant Harmonious Bottom Chat & Command Dock */
+.holo-dock-frame,
+.holo-chat-dock {
+  position: relative;
+  background:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.015) 26%, transparent 52%),
+    linear-gradient(95deg, var(--vsmart-card-a) 0%, var(--vsmart-card-b) 50%, var(--vsmart-card-c) 100%);
+  border: 1px solid var(--vsmart-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 var(--vsmart-glow-e),
+    0 0 30px -10px var(--vsmart-shadow-a),
+    0 0 40px -14px var(--vsmart-shadow-b),
+    0 18px 42px -18px rgba(2, 6, 23, 0.98);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+
+.holo-dock-frame::before,
+.holo-chat-dock::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    var(--vsmart-rim-a) 0%,
+    var(--vsmart-rim-b) 32%,
+    var(--vsmart-rim-c) 66%,
+    var(--vsmart-rim-d) 100%
+  );
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  padding: 1.2px;
+}
+
+.holo-dock-frame::after,
+.holo-chat-dock::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--vsmart-rail-a) 22%,
+    rgba(255, 255, 255, 0.85) 50%,
+    var(--vsmart-rail-b) 78%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+/* Liquid-Glass Input Pill inside Bottom Chat Dock */
+.holo-neon-input {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.01) 42%, transparent 65%),
+    linear-gradient(95deg, var(--vsmart-surface-soft) 0%, var(--vsmart-card-b) 55%, var(--vsmart-card-c) 100%);
+  border: 1px solid var(--vsmart-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 2px 10px rgba(2, 6, 23, 0.55),
+    0 0 18px -10px var(--vsmart-shadow-a);
+}
+
+.holo-neon-input:focus-within {
+  border-color: var(--vsmart-rim-a);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 2px 10px rgba(2, 6, 23, 0.55),
+    0 0 0 1px var(--vsmart-rim-c),
+    0 0 24px -6px var(--vsmart-shadow-a),
+    0 0 28px -10px var(--vsmart-shadow-b);
+}
+
+/* Specular Top-Shine Gloss Overlay helper for gradient buttons */
+.holo-gloss-btn {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    inset 0 -2px 6px rgba(15, 23, 42, 0.24);
+}
+
+.holo-gloss-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 48% 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.03) 100%);
+}
+
+/* Floating macOS-Style Neon Glossy Glass Dock */
+.holo-mac-dock {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.025) 34%, transparent 62%),
+    linear-gradient(100deg, var(--vsmart-card-a) 0%, var(--vsmart-card-b) 50%, var(--vsmart-card-c) 100%);
+  border: 1px solid var(--vsmart-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 var(--vsmart-glow-e),
+    0 14px 36px -10px rgba(2, 6, 23, 0.92),
+    0 0 30px -10px var(--vsmart-shadow-a),
+    0 0 36px -12px var(--vsmart-shadow-b);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+
+.holo-mac-dock::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    var(--vsmart-rim-a) 0%,
+    var(--vsmart-rim-b) 28%,
+    rgba(255, 255, 255, 0.60) 50%,
+    var(--vsmart-rim-c) 72%,
+    var(--vsmart-rim-d) 100%
+  );
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  padding: 1px;
+}
+
+.holo-mac-icon {
+  position: relative;
+  transform-origin: bottom center;
+  transition:
+    transform 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+  will-change: transform;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.50),
+    inset 0 -3px 8px rgba(2, 6, 23, 0.32),
+    0 6px 14px -4px rgba(2, 6, 23, 0.78);
+}
+
+.holo-mac-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 46% 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.03) 100%);
+}
+
+.taskbar-scroll::-webkit-scrollbar {
+  height: 0;
+  display: none;
+}
+.taskbar-scroll {
+  scrollbar-width: none;
+}
+
+@keyframes holo-radar-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.holo-radar-spin {
+  animation: holo-radar-spin 26s linear infinite;
+}
+
+.holo-radar-spin-reverse {
+  animation: holo-radar-spin 18s linear infinite reverse;
+}
+
+@keyframes holo-ring-pulse {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 0.88;
+    transform: scale(1.03);
+  }
+}
+
+.holo-ring-pulse {
+  animation: holo-ring-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes vsmart-logo-orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes vsmart-logo-breathe {
+  0%, 100% {
+    transform: scale(0.95);
+    filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.55));
+  }
+  50% {
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 26px rgba(34, 211, 238, 0.9)) drop-shadow(0 0 42px rgba(168, 85, 247, 0.5));
+  }
+}
+
+.vsmart-logo-orbit-cw {
+  animation: vsmart-logo-orbit-spin 1.8s linear infinite;
+}
+
+.vsmart-logo-orbit-ccw {
+  animation: vsmart-logo-orbit-spin 3.2s linear infinite reverse;
+}
+
+.vsmart-logo-ring-glow {
+  background: conic-gradient(
+    from 0deg,
+    rgba(34, 211, 238, 0) 0deg,
+    rgba(34, 211, 238, 0.95) 90deg,
+    rgba(168, 85, 247, 0.9) 180deg,
+    rgba(244, 114, 182, 0.75) 240deg,
+    rgba(34, 211, 238, 0) 320deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.5px));
+}
+
+.vsmart-logo-core-breathe {
+  animation: vsmart-logo-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes vad-button-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 var(--vsmart-shadow-a), 0 0 18px 0 var(--vsmart-shadow-b);
+  }
+  50% {
+    box-shadow: 0 0 0 7px transparent, 0 0 26px 3px var(--vsmart-shadow-a);
+  }
+}
+
+.vad-listening-pulse {
+  animation: vad-button-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes eq-bar-pulse {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar-active {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: eq-bar-pulse 0.58s ease-in-out infinite;
+}
+
+/* Unique Floating Holo Command Dock (Bottom Chat Taskbar) */
+@keyframes command-rim-sweep {
+  0% {
+    background-position: -140% 0;
+  }
+  100% {
+    background-position: 240% 0;
+  }
+}
+
+.vsmart-command-deck {
+  position: relative;
+  background:
+    radial-gradient(65% 95% at 50% 0%, color-mix(in srgb, var(--vsmart-accent) 14%, transparent) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.015) 32%, transparent 65%),
+    linear-gradient(165deg, rgba(9, 17, 36, 0.90) 0%, rgba(4, 9, 20, 0.96) 100%);
+  border: 1px solid color-mix(in srgb, var(--vsmart-border) 55%, rgba(255, 255, 255, 0.12));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 24px 52px -18px rgba(0, 0, 0, 0.92),
+    0 0 34px -18px var(--vsmart-shadow-a),
+    0 0 0 1px rgba(2, 6, 23, 0.65);
+  backdrop-filter: blur(24px) saturate(155%);
+  transition: border-color 240ms ease, box-shadow 240ms ease, transform 240ms ease;
+}
+
+.vsmart-command-deck::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 16%;
+  right: 16%;
+  height: 1.5px;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--vsmart-accent) 28%,
+    rgba(255, 255, 255, 0.92) 50%,
+    var(--vsmart-accent-3) 72%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: command-rim-sweep 7.5s linear infinite;
+  opacity: 0.85;
+}
+
+.vsmart-command-deck::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 24%;
+  right: 24%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--vsmart-accent) 55%, transparent),
+    transparent
+  );
+  opacity: 0.65;
+}
+
+.vsmart-command-deck:focus-within {
+  border-color: var(--vsmart-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 color-mix(in srgb, var(--vsmart-accent) 30%, transparent),
+    0 26px 56px -18px rgba(0, 0, 0, 0.95),
+    0 0 42px -14px var(--vsmart-shadow-a);
+}
+
+.vsmart-command-bar {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(2, 6, 18, 0.35) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 2px 10px rgba(0, 0, 0, 0.36);
+  transition: border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease;
+}
+
+.vsmart-command-bar:focus-within {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(2, 7, 20, 0.52) 100%);
+  border-color: color-mix(in srgb, var(--vsmart-border) 85%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 2px 10px rgba(0, 0, 0, 0.36),
+    0 0 28px -12px var(--vsmart-shadow-a);
+}
+
+.vsmart-command-mic-halo {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--vsmart-accent) 16%, transparent),
+    0 0 22px -4px var(--vsmart-shadow-a),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.vsmart-command-segment {
+  background: rgba(2, 7, 20, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.38);
+}
+
+@keyframes vsmart-aurora-spin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.06);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+.vsmart-holo-electric-aurora {
+  background: conic-gradient(
+    from 0deg,
+    rgba(0, 247, 255, 0.34),
+    rgba(168, 85, 247, 0.3),
+    rgba(255, 46, 230, 0.32),
+    rgba(255, 222, 56, 0.2),
+    rgba(0, 255, 166, 0.32),
+    rgba(0, 149, 255, 0.3),
+    rgba(0, 247, 255, 0.34)
+  );
+  animation: vsmart-aurora-spin 28s linear infinite;
+  opacity: 0.28;
+  transition: opacity 450ms ease, transform 450ms ease;
+}
+
+.vsmart-holo-electric-ring {
+  background: conic-gradient(
+    from 90deg,
+    rgba(0, 247, 255, 0.55) 0deg,
+    transparent 65deg,
+    rgba(255, 46, 230, 0.55) 140deg,
+    transparent 210deg,
+    rgba(0, 255, 166, 0.52) 285deg,
+    transparent 345deg,
+    rgba(0, 247, 255, 0.55) 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  animation: vsmart-aurora-spin 22s linear infinite reverse;
+  opacity: 0.22;
+  transition: opacity 450ms ease;
+}
+
+[data-holo-active="true"] .vsmart-holo-electric-aurora {
+  opacity: 0.86;
+  animation-duration: 7.5s;
+}
+
+[data-holo-active="true"] .vsmart-holo-electric-ring {
+  opacity: 0.78;
+  animation-duration: 5.5s;
+}
+
+[data-calm-mode="true"] .vsmart-holo-electric-aurora {
+  opacity: 0.18;
+  animation-play-state: paused;
+}
+
+[data-calm-mode="true"] .vsmart-holo-electric-ring {
+  opacity: 0.14;
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

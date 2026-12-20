@@ -1,0 +1,4 @@
+Meeting Notes — VSmart Voice Upgrade
+- Client requirement: Hindi, Marathi, aur Hinglish commands smoothly samajhna chahiye.
+- Action item 1: Wake word "Hey VSmart" ko standby mode me low CPU par chalana hai.
+- Action item 2: Agar user beech me bole, toh TTS turant ruk jaana chahiye (barge-in).
