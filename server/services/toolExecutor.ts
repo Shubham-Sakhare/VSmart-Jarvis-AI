@@ -1084,11 +1084,32 @@ export async function executeTool(params: {
         }
 
         if (action === 'open_app' && rawTarget) {
-          // 1. Check real installed system apps on this OS first
+          // 1. Check real installed system apps on this OS first (with synonym matching e.g. "VS Code" -> "Visual Studio Code")
+          const APP_SYNONYMS: Record<string, string[]> = {
+            vscode: ['visual studio code', 'vs code', 'vscode'],
+            'vs code': ['visual studio code', 'vs code', 'vscode'],
+            'visual studio code': ['visual studio code', 'vs code', 'vscode'],
+            code: ['visual studio code', 'vs code', 'vscode'],
+            chrome: ['google chrome', 'chrome'],
+            'google chrome': ['google chrome', 'chrome'],
+            edge: ['microsoft edge', 'edge'],
+            calc: ['calculator', 'calc'],
+            calculator: ['calculator', 'calc'],
+            explorer: ['file explorer', 'explorer'],
+            'file explorer': ['file explorer', 'explorer'],
+            paint: ['paint', 'mspaint'],
+            'ms paint': ['paint', 'mspaint'],
+            cmd: ['command prompt', 'cmd'],
+            terminal: ['windows terminal', 'terminal', 'command prompt'],
+            settings: ['windows settings', 'settings'],
+            taskmgr: ['task manager'],
+            'task manager': ['task manager'],
+          };
+          const candidates = APP_SYNONYMS[normalizedTarget] ?? [normalizedTarget];
           const discovered = discoverInstalledSystemApps(false);
           const matchedLocalApp =
-            discovered.apps.find((a) => a.name.toLowerCase() === normalizedTarget) ??
-            discovered.apps.find((a) => a.name.toLowerCase().includes(normalizedTarget));
+            discovered.apps.find((a) => candidates.includes(a.name.toLowerCase())) ??
+            discovered.apps.find((a) => candidates.some((c) => a.name.toLowerCase().includes(c)));
 
           if (matchedLocalApp) {
             const launched = await launchDiscoveredSystemApp(matchedLocalApp.id);
@@ -1223,12 +1244,15 @@ export async function executeTool(params: {
           };
         }
 
-        return okResult(
-          def.name,
-          `Dispatched Electron desktop action "${action}"${rawTarget ? ` for ${rawTarget}` : ''}.`,
-          { electronAction: action, target: args.target, value: args.value },
-          startedAt
-        );
+        return {
+          ok: true,
+          toolName: def.name,
+          status: 'completed',
+          summary: `Dispatched Electron desktop action "${action}"${rawTarget ? ` for ${rawTarget}` : ''} (awaiting desktop app confirmation).`,
+          data: { electronAction: action, target: args.target, value: args.value },
+          verified: false,
+          durationMs: Date.now() - startedAt,
+        };
       }
 
       case 'get_system_status': {

@@ -373,11 +373,11 @@ export class TTSEngine {
       const activeCfg = item.overrideSettings ?? this.settings;
 
       if (activeCfg.engine === 'gemini' && Date.now() >= this.geminiQuotaCooldownUntil) {
-        // 1. Progressive 24kHz PCM streaming
+        // 1. Progressive 24kHz PCM streaming (auto-fails over flash-lite -> flash-tts on server)
         const streamResult = await this.playGeminiPcmStream(item.text, activeCfg);
         if (streamResult === 'played') continue;
 
-        // 2. If quota exceeded, set cooldown
+        // 2. If server returned 429 (all Gemini TTS models quota-exhausted), skip duplicate WAV call
         if (streamResult === 'quota_exceeded') {
           this.geminiQuotaCooldownUntil = Date.now() + 2 * 60_000;
         } else if (!this.aborted) {
@@ -388,12 +388,11 @@ export class TTSEngine {
           }
         }
 
-        // 3. Browser TTS only as absolute last resort — do NOT use system voice
+        // 3. Clean gender-matched Indian Browser Voice fallback
         if (!this.aborted) {
           await this.playBrowserTTS(item.text, activeCfg);
         }
       } else {
-        // Gemini on cooldown — use browser TTS silently
         await this.playBrowserTTS(item.text, activeCfg);
       }
     }

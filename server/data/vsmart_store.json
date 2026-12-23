@@ -135,7 +135,7 @@
       ],
       "builtIn": true,
       "createdAt": "2026-12-05T15:50:07.760Z",
-      "lastRunAt": "2026-12-20T15:52:23.688Z"
+      "lastRunAt": "2026-12-23T09:37:05.522Z"
     },
     {
       "id": "routine_workspace_overview",
@@ -1040,7 +1040,7 @@
         }
       ],
       "createdAt": "2026-12-14T17:04:01.969Z",
-      "updatedAt": "2026-12-20T17:00:06.257Z"
+      "updatedAt": "2026-12-20T14:53:25.794Z"
     },
     {
       "id": "sess_1796912356209",
@@ -6345,6 +6345,154 @@
       "reason": "प्रोजेक्ट को हमेशा के लिए हटाने से पहले आपकी अनुमति ज़रूरी है।",
       "impact": "Permanently deletes entire project folder \"Projects/sys-int-mxw0ybkr\".",
       "createdAt": "2026-12-20T15:52:26.156Z"
+    },
+    "conf_f8ae55a8": {
+      "id": "conf_f8ae55a8",
+      "toolName": "delete_file",
+      "args": {
+        "filePath": "Downloads/quarterly_engineering_report.md"
+      },
+      "reason": "Permanent file/folder deletion requires explicit user approval.",
+      "impact": "Deletes \"Downloads/quarterly_engineering_report.md\" permanently.",
+      "createdAt": "2026-12-21T08:15:51.912Z"
+    },
+    "conf_c110723b": {
+      "id": "conf_c110723b",
+      "toolName": "run_system_command",
+      "args": {
+        "command": "node -v"
+      },
+      "reason": "Executing a terminal/system command requires explicit user approval.",
+      "impact": "Runs \"node -v\" inside workspace root.",
+      "createdAt": "2026-12-21T08:15:54.590Z"
+    },
+    "conf_327a601e": {
+      "id": "conf_327a601e",
+      "toolName": "start_local_server",
+      "args": {},
+      "reason": "लोकल सर्वर शुरू करने और पोर्ट खोलने से पहले आपकी अनुमति ज़रूरी है।",
+      "impact": "CMD: Built-in Node static HTTP server on Projects/latest HTML project — फिर लाइव लिंक वेरीफाई करके ब्राउज़र में खोला जाएगा।",
+      "createdAt": "2026-12-21T08:15:54.682Z"
+    },
+    "conf_05adff7c": {
+      "id": "conf_05adff7c",
+      "toolName": "start_local_server",
+      "args": {},
+      "reason": "लोकल सर्वर शुरू करने और पोर्ट खोलने से पहले आपकी अनुमति ज़रूरी है।",
+      "impact": "CMD: Built-in Node static HTTP server on Projects/latest HTML project — फिर लाइव लिंक वेरीफाई करके ब्राउज़र में खोला जाएगा।",
+      "createdAt": "2026-12-21T08:15:54.693Z"
+    },
+    "conf_1751bc04": {
+      "id": "conf_1751bc04",
+      "toolName": "start_local_server",
+      "args": {
+        "projectName": "live-srv-test-mxx032uu"
+      },
+      "reason": "लोकल सर्वर शुरू करने और पोर्ट खोलने से पहले आपकी अनुमति ज़रूरी है।",
+      "impact": "CMD: Built-in Node static HTTP server on Projects/live-srv-test-mxx032uu — फिर लाइव लिंक वेरीफाई करके ब्राउज़र में खोला जाएगा।",
+      "createdAt": "2026-12-21T08:15:54.700Z"
+    },
+    "conf_8ce6e8f8": {
+      "id": "conf_8ce6e8f8",
+      "toolName": "stop_local_server",
+      "args": {
+        "target": "live-srv-test-mxx032uu"
+      },
+      "reason": "चल रहे लोकल सर्वर को बंद करने से पहले आपकी अनुमति ज़रूरी है।",
+      "impact": "Stops managed local server \"live-srv-test-mxx032uu\".",
+      "createdAt": "2026-12-21T08:15:54.735Z"
+    },
+    "conf_480a7d79": {
+      "id": "conf_480a7d79",
+      "toolName": "start_local_server",
+      "args": {},
+      "reason": "लोकल सर्वर शुरू करने और पोर्ट खोलने से पहले आपकी अनुमति ज़रूरी है।",
+      "impact": "CMD: Built-in Node static HTTP server on Projects/latest HTML project — फिर लाइव लिंक वेरीफाई करके ब्राउज़र में खोला जाएगा।",
+      "createdAt": "2026-12-21T08:15:54.761Z"
+    },
+    "conf_1779b6d0": {
+      "id": "conf_1779b6d0",
+      "toolName": "delete_project",
+      "args": {
+        "projectName": "sys-int-mxx032yo"
+      },
+      "reason": "प्रोजेक्ट को हमेशा के लिए हटाने से पहले आपकी अनुमति ज़रूरी है।",
+      "impact": "Permanently deletes entire project folder \"Projects/sys-int-mxx032yo\".",
+      "createdAt": "2026-12-21T08:15:54.831Z"
+    },
+    "conf_7b71b0df": {
+      "id": "conf_7b71b0df",
+      "toolName": "delete_file",
+      "args": {
+        "filePath": "Downloads/quarterly_engineering_report.md"
+      },
+      "reason": "Permanent file/folder deletion requires explicit user approval.",
+      "impact": "Deletes \"Downloads/quarterly_engineering_report.md\" permanently.",
+      "createdAt": "2026-12-23T09:37:04.944Z"
+    },
+    "conf_83b4ce1e": {
+      "id": "conf_83b4ce1e",
+      "toolName": "run_system_command",
+      "args": {
+        "command": "node -v"
+      },
+      "reason": "Executing a terminal/system command requires explicit user approval.",
+      "impact": "Runs \"node -v\" inside workspace root.",
+      "createdAt": "2026-12-23T09:37:08.029Z"
+    },
+    "conf_d6a9aba1": {
+      "id": "conf_d6a9aba1",
+      "toolName": "start_local_server",
+      "args": {},
+      "reason": "लोकल सर्वर शुरू करने और पोर्ट खोलने से पहले आपकी अनुमति ज़रूरी है।",
+      "impact": "CMD: Built-in Node static HTTP server on Projects/latest HTML project — फिर लाइव लिंक वेरीफाई करके ब्राउज़र में खोला जाएगा।",
+      "createdAt": "2026-12-23T09:37:08.135Z"
+    },
+    "conf_f75efc2b": {
+      "id": "conf_f75efc2b",
+      "toolName": "start_local_server",
+      "args": {},
+      "reason": "लोकल सर्वर शुरू करने और पोर्ट खोलने से पहले आपकी अनुमति ज़रूरी है।",
+      "impact": "CMD: Built-in Node static HTTP server on Projects/latest HTML project — फिर लाइव लिंक वेरीफाई करके ब्राउज़र में खोला जाएगा।",
+      "createdAt": "2026-12-23T09:37:08.146Z"
+    },
+    "conf_9afb5dd1": {
+      "id": "conf_9afb5dd1",
+      "toolName": "start_local_server",
+      "args": {
+        "projectName": "live-srv-test-mxzxv8ki"
+      },
+      "reason": "लोकल सर्वर शुरू करने और पोर्ट खोलने से पहले आपकी अनुमति ज़रूरी है।",
+      "impact": "CMD: Built-in Node static HTTP server on Projects/live-srv-test-mxzxv8ki — फिर लाइव लिंक वेरीफाई करके ब्राउज़र में खोला जाएगा।",
+      "createdAt": "2026-12-23T09:37:08.153Z"
+    },
+    "conf_86d81adf": {
+      "id": "conf_86d81adf",
+      "toolName": "stop_local_server",
+      "args": {
+        "target": "live-srv-test-mxzxv8ki"
+      },
+      "reason": "चल रहे लोकल सर्वर को बंद करने से पहले आपकी अनुमति ज़रूरी है।",
+      "impact": "Stops managed local server \"live-srv-test-mxzxv8ki\".",
+      "createdAt": "2026-12-23T09:37:08.193Z"
+    },
+    "conf_df695963": {
+      "id": "conf_df695963",
+      "toolName": "start_local_server",
+      "args": {},
+      "reason": "लोकल सर्वर शुरू करने और पोर्ट खोलने से पहले आपकी अनुमति ज़रूरी है।",
+      "impact": "CMD: Built-in Node static HTTP server on Projects/latest HTML project — फिर लाइव लिंक वेरीफाई करके ब्राउज़र में खोला जाएगा।",
+      "createdAt": "2026-12-23T09:37:08.218Z"
+    },
+    "conf_9f294f6f": {
+      "id": "conf_9f294f6f",
+      "toolName": "delete_project",
+      "args": {
+        "projectName": "sys-int-mxzxv8og"
+      },
+      "reason": "प्रोजेक्ट को हमेशा के लिए हटाने से पहले आपकी अनुमति ज़रूरी है।",
+      "impact": "Permanently deletes entire project folder \"Projects/sys-int-mxzxv8og\".",
+      "createdAt": "2026-12-23T09:37:08.282Z"
     }
   }
 }

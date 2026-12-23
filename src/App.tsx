@@ -1311,10 +1311,21 @@ export default function App() {
                 if (tc.data.electronAction === 'reveal_path' && typeof tc.data.targetPath === 'string') {
                   const bridge = (
                     window as unknown as {
-                      vsmartDesktop?: { revealPath?: (p: string) => Promise<unknown> };
+                      vsmartDesktop?: {
+                        revealPath?: (p: string) => Promise<{ ok?: boolean; message?: string }>;
+                      };
                     }
                   ).vsmartDesktop;
-                  void bridge?.revealPath?.(tc.data.targetPath);
+                  void bridge
+                    ?.revealPath?.(tc.data.targetPath)
+                    .then((res) => {
+                      if (res && res.ok === false && res.message) {
+                        setErrorBanner(res.message);
+                      }
+                    })
+                    .catch((err) => {
+                      setErrorBanner(err instanceof Error ? err.message : 'Folder could not be opened on this PC.');
+                    });
                 } else if (
                   tc.data.electronAction === 'focus_window' &&
                   typeof tc.data.windowTitleHint === 'string' &&
@@ -1322,13 +1333,32 @@ export default function App() {
                 ) {
                   void electronWin.vsmartDesktop
                     .focusWindow(tc.data.windowTitleHint)
-                    .catch(() => undefined);
+                    .then((res) => {
+                      if (res && !res.ok && res.summary) {
+                        setErrorBanner(res.summary);
+                      }
+                    })
+                    .catch((err) => {
+                      setErrorBanner(err instanceof Error ? err.message : 'Could not focus window.');
+                    });
                 } else if (electronWin.vsmartDesktop.runDesktopAction) {
-                  void electronWin.vsmartDesktop.runDesktopAction({
-                    action: String(tc.data.electronAction),
-                    target: tc.data.target ? String(tc.data.target) : undefined,
-                    value: typeof tc.data.value === 'number' ? tc.data.value : undefined,
-                  });
+                  void electronWin.vsmartDesktop
+                    .runDesktopAction({
+                      action: String(tc.data.electronAction),
+                      target: tc.data.target ? String(tc.data.target) : undefined,
+                      value: typeof tc.data.value === 'number' ? tc.data.value : undefined,
+                    })
+                    .then((res) => {
+                      const typed = res as { ok?: boolean; summary?: string } | undefined;
+                      if (typed && typed.ok === false && typed.summary) {
+                        setErrorBanner(typed.summary);
+                      }
+                    })
+                    .catch((err) => {
+                      setErrorBanner(
+                        err instanceof Error ? err.message : 'Desktop action failed on this PC.'
+                      );
+                    });
                 }
               }
 

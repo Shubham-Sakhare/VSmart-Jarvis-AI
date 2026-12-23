@@ -20,13 +20,6 @@ export interface StoreSchema {
   routines: RoutineItem[];
   sessions: ChatSession[];
   pendingConfirmations: Record<string, PendingConfirmation>;
-  // External folders user has opened/trusted for AI access
-  trustedExternalFolders: Array<{
-    id: string;
-    absPath: string;
-    label: string;         // display name e.g. "my-react-app"
-    addedAt: string;
-  }>;
 }
 
 const BASE_WRITABLE_DIR = process.env.VSMART_USER_DATA_DIR?.trim()
@@ -181,7 +174,6 @@ function createInitialStore(): StoreSchema {
     ],
     sessions: [],
     pendingConfirmations: {},
-    trustedExternalFolders: [],
   };
 }
 
@@ -307,7 +299,6 @@ export function readStore(): StoreSchema {
           : defaults.routines,
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
       pendingConfirmations: parsed.pendingConfirmations ?? {},
-      trustedExternalFolders: Array.isArray(parsed.trustedExternalFolders) ? parsed.trustedExternalFolders : [],
     };
   } catch {
     const fallback = createInitialStore();
@@ -325,56 +316,13 @@ export function writeStore(next: StoreSchema): void {
 
 /**
  * Strictly confines all file tool operations inside WORKSPACE_ROOT.
- * Also allows access to user-trusted external folders added via "Open Folder".
  * Rejects path traversal (..), absolute escapes, and null bytes.
  */
-export function resolveSandboxPath(relativePath: string): { ok: true; absPath: string; relPath: string; isExternal?: boolean } | { ok: false; error: string } {
+export function resolveSandboxPath(relativePath: string): { ok: true; absPath: string; relPath: string } | { ok: false; error: string } {
   ensureInitialized();
   if (relativePath.includes('\0')) {
     return { ok: false, error: 'Invalid null byte in path.' };
   }
-
-  // Check if path is an absolute path matching a trusted external folder
-  const normalizedInput = relativePath.replace(/\\/g, '/').trim();
-  if (path.isAbsolute(relativePath) || /^[A-Za-z]:[\\/]/.test(relativePath)) {
-    const store = readStore();
-    const absCandidate = path.resolve(relativePath);
-    const matchedFolder = store.trustedExternalFolders.find((f) => {
-      const folderAbs = path.resolve(f.absPath);
-      return absCandidate === folderAbs || absCandidate.startsWith(folderAbs + path.sep);
-    });
-    if (matchedFolder) {
-      return {
-        ok: true,
-        absPath: absCandidate,
-        relPath: normalizedInput,
-        isExternal: true,
-      };
-    }
-    return {
-      ok: false,
-      error: `Security policy: "${relativePath}" is outside the workspace. Use "Open Folder" to add this folder first.`,
-    };
-  }
-
-  // Check if path starts with a trusted folder label (e.g. "my-react-app/src/App.tsx")
-  const store = readStore();
-  for (const folder of store.trustedExternalFolders) {
-    const label = folder.label.toLowerCase();
-    const inputLower = normalizedInput.toLowerCase();
-    if (inputLower === label || inputLower.startsWith(label + '/')) {
-      const subPath = normalizedInput.slice(label.length).replace(/^\//, '');
-      const absCandidate = subPath ? path.join(folder.absPath, subPath) : folder.absPath;
-      return {
-        ok: true,
-        absPath: absCandidate,
-        relPath: normalizedInput,
-        isExternal: true,
-      };
-    }
-  }
-
-  // Default: workspace sandbox
   const cleaned = relativePath.replace(/^[/\\]+/, '').trim();
   const candidate = path.resolve(WORKSPACE_ROOT, cleaned || '.');
   const relFromRoot = path.relative(WORKSPACE_ROOT, candidate);
@@ -382,7 +330,7 @@ export function resolveSandboxPath(relativePath: string): { ok: true; absPath: s
   if (relFromRoot.startsWith('..') || path.isAbsolute(relFromRoot)) {
     return {
       ok: false,
-      error: `Security policy blocked path "${relativePath}": access is restricted to the approved VSmart workspace. Use "Open Folder" to access external projects.`,
+      error: `Security policy blocked path "${relativePath}": access is restricted to the approved VSmart workspace.`,
     };
   }
 

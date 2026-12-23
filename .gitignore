@@ -2,11 +2,7 @@ node_modules/
 build/
 dist/
 coverage/
-.aistudio/
-release/
-electron-dist/
 .DS_Store
 *.log
 .env*
 !.env.example
-server/data/.license_signing_key

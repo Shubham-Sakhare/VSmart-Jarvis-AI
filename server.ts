@@ -171,87 +171,6 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
     res.json(store.settings);
   });
 
-  // ─── External Folder (Open Folder) API ────────────────────────────────────
-  // List all trusted external folders
-  app.get('/api/workspace/folders', (_req, res) => {
-    const store = readStore();
-    res.json({ folders: store.trustedExternalFolders ?? [] });
-  });
-
-  // Add a new trusted external folder
-  app.post('/api/workspace/folders', (req, res) => {
-    const { absPath, label } = req.body as { absPath?: string; label?: string };
-    if (!absPath || typeof absPath !== 'string') {
-      res.status(400).json({ error: 'absPath is required.' });
-      return;
-    }
-    const cleanPath = path.resolve(absPath.trim());
-    if (!fs.existsSync(cleanPath)) {
-      res.status(400).json({ error: `Folder not found: "${cleanPath}"` });
-      return;
-    }
-    const stat = fs.statSync(cleanPath);
-    if (!stat.isDirectory()) {
-      res.status(400).json({ error: `Path is not a folder: "${cleanPath}"` });
-      return;
-    }
-    const store = readStore();
-    const existing = (store.trustedExternalFolders ?? []).find((f) => path.resolve(f.absPath) === cleanPath);
-    if (existing) {
-      res.json({ ok: true, folder: existing, alreadyAdded: true });
-      return;
-    }
-    const folderLabel = label?.trim() || path.basename(cleanPath);
-    const newFolder = {
-      id: `ext_${Date.now()}`,
-      absPath: cleanPath,
-      label: folderLabel,
-      addedAt: new Date().toISOString(),
-    };
-    store.trustedExternalFolders = [...(store.trustedExternalFolders ?? []), newFolder];
-    writeStore(store);
-    res.json({ ok: true, folder: newFolder });
-  });
-
-  // Remove a trusted external folder
-  app.delete('/api/workspace/folders/:id', (req, res) => {
-    const { id } = req.params;
-    const store = readStore();
-    const before = (store.trustedExternalFolders ?? []).length;
-    store.trustedExternalFolders = (store.trustedExternalFolders ?? []).filter((f) => f.id !== id);
-    if (store.trustedExternalFolders.length === before) {
-      res.status(404).json({ error: 'Folder not found.' });
-      return;
-    }
-    writeStore(store);
-    res.json({ ok: true });
-  });
-
-  // List files inside a trusted external folder
-  app.get('/api/workspace/folders/:id/files', (req, res) => {
-    const { id } = req.params;
-    const store = readStore();
-    const folder = (store.trustedExternalFolders ?? []).find((f) => f.id === id);
-    if (!folder) {
-      res.status(404).json({ error: 'Folder not found.' });
-      return;
-    }
-    try {
-      const entries = fs.readdirSync(folder.absPath, { withFileTypes: true })
-        .filter((e) => !e.name.startsWith('.') && e.name !== 'node_modules' && e.name !== '.git')
-        .map((e) => ({
-          name: e.name,
-          type: e.isDirectory() ? 'directory' : 'file',
-          path: path.join(folder.absPath, e.name),
-          sizeBytes: e.isFile() ? fs.statSync(path.join(folder.absPath, e.name)).size : 0,
-        }))
-        .sort((a, b) => (a.type !== b.type ? (a.type === 'directory' ? -1 : 1) : a.name.localeCompare(b.name)));
-      res.json({ ok: true, folder, entries });
-    } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Could not read folder.' });
-    }
-  });
-
   app.put('/api/settings', (req, res) => {
     const store = readStore();
     const body = req.body as Partial<AppSettings>;
@@ -2052,8 +1971,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
   }
 
   const preferredPort = options.port ?? (Number(process.env.PORT) || DEFAULT_PORT);
-  // Always bind to 127.0.0.1 in packaged mode for security — never expose to network
-  const host = options.host ?? (process.env.VSMART_EMBEDDED_SERVER === '1' ? '127.0.0.1' : '0.0.0.0');
+  const host = options.host ?? '0.0.0.0';
 
   const listenOnPort = (portToTry: number) =>
     new Promise<import('node:http').Server>((resolve, reject) => {
@@ -2076,20 +1994,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
   } catch (err) {
     const code = (err as NodeJS.ErrnoException)?.code;
     if (options.allowFallbackPort && code === 'EADDRINUSE' && preferredPort !== 0) {
-      // Port busy — try next ports sequentially instead of random port 0
-      let fallbackServer: import('node:http').Server | null = null;
-      for (const tryPort of [3001, 3002, 3003, 3004, 3005]) {
-        try {
-          fallbackServer = await listenOnPort(tryPort);
-          break;
-        } catch {
-          // Try next
-        }
-      }
-      if (!fallbackServer) {
-        fallbackServer = await listenOnPort(0); // last resort: OS assigns free port
-      }
-      server = fallbackServer;
+      server = await listenOnPort(0);
     } else {
       throw err;
     }
@@ -2097,7 +2002,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
 
   const address = server.address();
   const actualPort = typeof address === 'object' && address ? address.port : preferredPort;
-  const displayHost = (host === '0.0.0.0' || host === '127.0.0.1') ? '127.0.0.1' : host;
+  const displayHost = host === '0.0.0.0' ? 'localhost' : host;
   const url = `http://${displayHost}:${actualPort}`;
   console.log(`VSmart AI server running on ${url}`);
   return { server, port: actualPort, url };

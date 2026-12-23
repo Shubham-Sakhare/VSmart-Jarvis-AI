@@ -1,16 +1,81 @@
 import { execFile } from 'node:child_process';
+import fs from 'node:fs';
 import os from 'node:os';
+import path from 'node:path';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
 
-const ALLOWLISTED_APPS: Record<string, { win32: string; darwin: string; linux: string }> = {
-  chrome: { win32: 'chrome', darwin: 'Google Chrome', linux: 'google-chrome' },
-  vscode: { win32: 'code', darwin: 'Visual Studio Code', linux: 'code' },
-  notepad: { win32: 'notepad', darwin: 'TextEdit', linux: 'gedit' },
-  calculator: { win32: 'calc', darwin: 'Calculator', linux: 'gnome-calculator' },
+interface AllowlistedAppEntry {
+  win32: string;
+  win32Process?: string;
+  win32Paths?: () => string[];
+  darwin: string;
+  linux: string;
+}
+
+const ALLOWLISTED_APPS: Record<string, AllowlistedAppEntry> = {
+  chrome: {
+    win32: 'chrome',
+    win32Process: 'chrome.exe',
+    win32Paths: () => [
+      path.join(process.env.PROGRAMFILES || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      path.join(process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      path.join(process.env.LOCALAPPDATA || '', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    ],
+    darwin: 'Google Chrome',
+    linux: 'google-chrome',
+  },
+  vscode: {
+    win32: 'code',
+    win32Process: 'Code.exe',
+    win32Paths: () => [
+      path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Microsoft VS Code', 'Code.exe'),
+      path.join(process.env.PROGRAMFILES || 'C:\\Program Files', 'Microsoft VS Code', 'Code.exe'),
+      path.join(process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)', 'Microsoft VS Code', 'Code.exe'),
+    ],
+    darwin: 'Visual Studio Code',
+    linux: 'code',
+  },
+  notepad: { win32: 'notepad', win32Process: 'notepad.exe', darwin: 'TextEdit', linux: 'gedit' },
+  calculator: { win32: 'calc', win32Process: 'CalculatorApp.exe', darwin: 'Calculator', linux: 'gnome-calculator' },
   explorer: { win32: 'explorer', darwin: 'Finder', linux: 'xdg-open' },
+  paint: { win32: 'mspaint', win32Process: 'mspaint.exe', darwin: 'Preview', linux: 'gimp' },
+  cmd: { win32: 'cmd', darwin: 'Terminal', linux: 'x-terminal-emulator' },
+  powershell: { win32: 'powershell', darwin: 'Terminal', linux: 'bash' },
+  taskmgr: { win32: 'taskmgr', win32Process: 'Taskmgr.exe', darwin: 'Activity Monitor', linux: 'gnome-system-monitor' },
+  settings: { win32: 'ms-settings:', darwin: 'System Settings', linux: 'gnome-control-center' },
 };
+
+const APP_KEY_ALIASES: Record<string, string> = {
+  chrome: 'chrome',
+  'google chrome': 'chrome',
+  vscode: 'vscode',
+  'vs code': 'vscode',
+  'visual studio code': 'vscode',
+  code: 'vscode',
+  notepad: 'notepad',
+  calculator: 'calculator',
+  calc: 'calculator',
+  explorer: 'explorer',
+  'file explorer': 'explorer',
+  'this pc': 'explorer',
+  paint: 'paint',
+  mspaint: 'paint',
+  'ms paint': 'paint',
+  cmd: 'cmd',
+  'command prompt': 'cmd',
+  powershell: 'powershell',
+  'task manager': 'taskmgr',
+  taskmgr: 'taskmgr',
+  settings: 'settings',
+  'windows settings': 'settings',
+};
+
+function resolveAppKey(raw?: string): string | null {
+  const clean = (raw ?? '').toLowerCase().trim();
+  return APP_KEY_ALIASES[clean] ?? (ALLOWLISTED_APPS[clean] ? clean : null);
+}
 
 export async function handleAllowlistedDesktopAction(payload: {
   action: 'open_app' | 'close_app' | 'control_volume' | 'lock_screen';
@@ -20,9 +85,9 @@ export async function handleAllowlistedDesktopAction(payload: {
   const platform = os.platform();
 
   if (payload.action === 'open_app') {
-    const key = (payload.target ?? '').toLowerCase().trim();
-    const mapped = ALLOWLISTED_APPS[key];
-    if (!mapped) {
+    const key = resolveAppKey(payload.target);
+    const mapped = key ? ALLOWLISTED_APPS[key] : undefined;
+    if (!key || !mapped) {
       return {
         ok: false,
         summary: `Application "${payload.target}" is not in the allowlisted desktop apps (${Object.keys(ALLOWLISTED_APPS).join(', ')}).`,
@@ -30,13 +95,47 @@ export async function handleAllowlistedDesktopAction(payload: {
     }
 
     if (platform === 'win32') {
-      await execFileAsync('cmd', ['/c', 'start', '', mapped.win32], { timeout: 4000 });
+      const explicitExe = mapped.win32Paths?.().find((p) => p && fs.existsSync(p));
+      if (explicitExe) {
+        await execFileAsync('cmd.exe', ['/c', 'start', '', explicitExe], {
+          timeout: 5000,
+          windowsHide: true,
+        });
+      } else {
+        await execFileAsync('cmd.exe', ['/c', 'start', '', mapped.win32], {
+          timeout: 5000,
+          windowsHide: true,
+        });
+      }
     } else if (platform === 'darwin') {
-      await execFileAsync('open', ['-a', mapped.darwin], { timeout: 4000 });
+      await execFileAsync('open', ['-a', mapped.darwin], { timeout: 5000 });
     } else {
-      await execFileAsync(mapped.linux, [], { timeout: 4000 });
+      await execFileAsync(mapped.linux, [], { timeout: 5000 });
     }
     return { ok: true, summary: `Opened ${key} on ${platform}.` };
+  }
+
+  if (payload.action === 'close_app') {
+    const key = resolveAppKey(payload.target);
+    const mapped = key ? ALLOWLISTED_APPS[key] : undefined;
+    if (!key || !mapped?.win32Process) {
+      return {
+        ok: false,
+        summary: `Cannot safely close "${payload.target}" automatically on ${platform}.`,
+      };
+    }
+    if (platform === 'win32') {
+      try {
+        await execFileAsync('taskkill', ['/IM', mapped.win32Process, '/F'], {
+          timeout: 5000,
+          windowsHide: true,
+        });
+        return { ok: true, summary: `Closed ${key}.` };
+      } catch {
+        return { ok: false, summary: `${key} is not currently running or could not be closed.` };
+      }
+    }
+    return { ok: false, summary: `Close app is not implemented on ${platform}.` };
   }
 
   if (payload.action === 'lock_screen') {
