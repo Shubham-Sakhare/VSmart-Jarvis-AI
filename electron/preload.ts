@@ -25,6 +25,8 @@ const ALLOWED_CHANNELS = new Set([
   'vsmart:visual-type',
   'vsmart:focus-window',
   'vsmart:set-mini-mode',
+  'vsmart:window-control',
+  'vsmart:pick-folder',
 ]);
 
 function safeInvoke<T>(channel: string, ...args: unknown[]): Promise<T> {
@@ -36,6 +38,12 @@ function safeInvoke<T>(channel: string, ...args: unknown[]): Promise<T> {
 
 contextBridge.exposeInMainWorld('vsmartDesktop', {
   isElectron: true,
+  // Window controls for frameless mode
+  windowMinimize: () => safeInvoke('vsmart:window-control', 'minimize'),
+  windowMaximize: () => safeInvoke('vsmart:window-control', 'maximize'),
+  windowClose: () => safeInvoke('vsmart:window-control', 'close'),
+  // Open native folder picker dialog
+  pickFolder: () => safeInvoke<{ ok: boolean; canceled?: boolean; folderPath?: string }>('vsmart:pick-folder'),
   runDesktopAction: (payload: { action: string; target?: string; value?: number }) =>
     safeInvoke('vsmart:desktop-action', payload),
   captureScreenFrame: () => safeInvoke('vsmart:capture-screen'),

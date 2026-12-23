@@ -204,18 +204,22 @@ export function AppTaskbar({
 
     let cancelled = false;
     void (async () => {
-      const updates: Record<string, string | null> = {};
-      await Promise.all(
-        missing.map(async (app) => {
-          try {
-            updates[app.id] = await desktop.getAppIcon!(app.id);
-          } catch {
-            updates[app.id] = null;
-          }
-        })
-      );
-      if (!cancelled && Object.keys(updates).length > 0) {
-        setIconUrls((prev) => ({ ...prev, ...updates }));
+      for (let i = 0; i < missing.length; i += 2) {
+        if (cancelled) return;
+        const batch = missing.slice(i, i + 2);
+        const updates: Record<string, string | null> = {};
+        await Promise.all(
+          batch.map(async (app) => {
+            try {
+              updates[app.id] = await desktop.getAppIcon!(app.id);
+            } catch {
+              updates[app.id] = null;
+            }
+          })
+        );
+        if (!cancelled && Object.keys(updates).length > 0) {
+          setIconUrls((prev) => ({ ...prev, ...updates }));
+        }
       }
     })();
 

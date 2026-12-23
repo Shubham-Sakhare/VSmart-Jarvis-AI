@@ -533,7 +533,7 @@ export default function App() {
   const [licenseStatus, setLicenseStatus] = useState<ClientLicenseStatus | null>(null);
   const [previewLicenseGate, setPreviewLicenseGate] = useState(false);
 
-  const refreshLicenseStatus = useCallback(async () => {
+  const refreshLicenseStatus = useCallback(async (forceVerify = false) => {
     try {
       const electronWin = window as unknown as {
         vsmartDesktop?: {
@@ -542,11 +542,11 @@ export default function App() {
         };
       };
       if (electronWin.vsmartDesktop?.isElectron && electronWin.vsmartDesktop.getLicenseStatus) {
-        const statusData = await electronWin.vsmartDesktop.getLicenseStatus(true);
+        const statusData = await electronWin.vsmartDesktop.getLicenseStatus(forceVerify);
         setLicenseStatus(statusData);
         return;
       }
-      const res = await fetch('/api/license/status?verify=1');
+      const res = await fetch(forceVerify ? '/api/license/status?verify=1' : '/api/license/status');
       if (res.ok) {
         setLicenseStatus((await res.json()) as ClientLicenseStatus);
       }
@@ -563,7 +563,13 @@ export default function App() {
       };
     };
     if (electronWin.vsmartDesktop?.isElectron && electronWin.vsmartDesktop.getLicenseStatus) {
-      void refreshLicenseStatus();
+      // Instant local HMAC check on startup — avoids blocking UI behind hidden browser challenge
+      void refreshLicenseStatus(false);
+      // Silent background remote verification once UI is already interactive
+      const bgTimer = window.setTimeout(() => {
+        void refreshLicenseStatus(true);
+      }, 5000);
+      return () => window.clearTimeout(bgTimer);
     }
   }, [refreshLicenseStatus]);
 
@@ -2496,7 +2502,7 @@ export default function App() {
             settings={settings}
             onSaveSettings={handleSaveSettings}
             licenseStatus={licenseStatus}
-            onRefreshLicenseStatus={refreshLicenseStatus}
+            onRefreshLicenseStatus={() => refreshLicenseStatus(true)}
             onOpenLicensePreview={() => setPreviewLicenseGate(true)}
             onOpenOnboarding={() => setOnboardingOpen(true)}
             uiTheme={uiTheme}

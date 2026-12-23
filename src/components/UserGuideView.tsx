@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Code2,
   Cpu,
-  ExternalLink,
   FileText,
   HardDrive,
   HelpCircle,
@@ -18,7 +17,6 @@ import {
   Settings,
   Sparkles,
   Volume2,
-  Zap,
 } from 'lucide-react';
 import type { ActiveTab } from './TopNav.tsx';
 
@@ -196,133 +194,6 @@ export function UserGuideView({
               </button>
             </article>
           </div>
-        </section>
-
-        {/* Gemini API Key Setup Guide */}
-        <section className="rounded-2xl holo-neon-card p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-white flex items-center gap-2">
-              <Zap className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
-              <span>अपना Free Gemini API Key कैसे Add करें — Step-by-Step</span>
-            </h2>
-            <a
-              href="https://aistudio.google.com/apikey"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--vsmart-accent)] hover:text-white transition-colors whitespace-nowrap"
-            >
-              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-              Google AI Studio खोलें →
-            </a>
-          </div>
-
-          <p className="text-xs text-slate-300 leading-relaxed">
-            By default VSmart AI एक shared server connection या Local Ollama use करता है। अगर आप
-            अपना खुद का <span className="font-semibold text-white">free Gemini API Key</span> add
-            करें तो VSmart directly आपके personal Google quota से चलेगा — fast, reliable, और
-            unlimited free tier के साथ।
-          </p>
-
-          <ol className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-300">
-            <li className="rounded-xl bg-white/[0.03] border border-[var(--vsmart-line)] p-4 space-y-2">
-              <div className="font-bold vsmart-text-accent text-[11px] uppercase tracking-wider">
-                Step 1 · API Key बनाएं (Free)
-              </div>
-              <p className="leading-relaxed">
-                Browser में जाएं:{' '}
-                <span className="font-mono text-white bg-black/30 px-1.5 py-0.5 rounded">
-                  aistudio.google.com/apikey
-                </span>
-              </p>
-              <ul className="space-y-1 pl-3 list-disc list-outside marker:text-[var(--vsmart-accent)]">
-                <li>अपने Google account से Sign in करें।</li>
-                <li>
-                  <strong className="text-white">Create API key</strong> पर click करें।
-                </li>
-                <li>Generate हुई key को copy करके safe रखें — किसी के साथ share न करें।</li>
-              </ul>
-            </li>
-
-            <li className="rounded-xl bg-white/[0.03] border border-[var(--vsmart-line)] p-4 space-y-2">
-              <div className="font-bold vsmart-text-accent text-[11px] uppercase tracking-wider">
-                Step 2 · Windows Environment Variable खोलें
-              </div>
-              <ul className="space-y-1 pl-3 list-disc list-outside marker:text-[var(--vsmart-accent)] leading-relaxed">
-                <li>
-                  <span className="inline-flex items-center gap-1 font-mono text-white bg-black/30 px-1.5 py-0.5 rounded text-[11px]">
-                    Windows Key
-                  </span>{' '}
-                  दबाएं।
-                </li>
-                <li>
-                  Search करें:{' '}
-                  <span className="font-semibold text-white">Environment Variables</span>
-                </li>
-                <li>
-                  Click करें:{' '}
-                  <span className="font-semibold text-white">
-                    Edit environment variables for your account
-                  </span>
-                </li>
-                <li>
-                  Bottom में{' '}
-                  <span className="font-semibold text-white">Environment Variables...</span> button
-                  पर click करें।
-                </li>
-              </ul>
-            </li>
-
-            <li className="rounded-xl bg-white/[0.03] border border-[var(--vsmart-line)] p-4 space-y-2">
-              <div className="font-bold vsmart-text-accent text-[11px] uppercase tracking-wider">
-                Step 3 · नई User Variable Add करें
-              </div>
-              <ul className="space-y-1 pl-3 list-disc list-outside marker:text-[var(--vsmart-accent)] leading-relaxed">
-                <li>
-                  <span className="font-semibold text-white">User variables</span> box में{' '}
-                  <span className="font-semibold text-white">New...</span> click करें।
-                </li>
-                <li>
-                  Variable name:{' '}
-                  <code className="px-1.5 py-0.5 rounded bg-black/40 border border-white/10 text-emerald-300 font-mono">
-                    GEMINI_API_KEY
-                  </code>
-                </li>
-                <li>
-                  Variable value: <span className="text-white">आपकी copied API key paste करें।</span>
-                </li>
-                <li>
-                  <span className="font-semibold text-white">OK → OK → OK</span> click करके सभी
-                  windows बंद करें।
-                </li>
-              </ul>
-            </li>
-
-            <li className="rounded-xl bg-white/[0.03] border border-[var(--vsmart-line)] p-4 space-y-2">
-              <div className="font-bold vsmart-text-accent text-[11px] uppercase tracking-wider">
-                Step 4 · VSmart AI Restart करें
-              </div>
-              <ul className="space-y-1 pl-3 list-disc list-outside marker:text-[var(--vsmart-accent)] leading-relaxed">
-                <li>
-                  Windows Taskbar के bottom-right में{' '}
-                  <span className="font-semibold text-white">System Tray</span> icon को
-                  right-click करें।
-                </li>
-                <li>
-                  <span className="font-semibold text-white">Quit</span> select करके VSmart पूरी
-                  तरह बंद करें।
-                </li>
-                <li>Desktop या Start Menu से VSmart AI फिर से खोलें।</li>
-                <li>
-                  अब VSmart automatically आपकी{' '}
-                  <code className="text-emerald-300 font-mono text-[11px]">GEMINI_API_KEY</code>{' '}
-                  read करेगा।
-                </li>
-              </ul>
-              <p className="text-[11px] text-amber-200/80 mt-1">
-                💡 Key बदलनी हो तो वही Step 2–3 repeat करें और variable Edit करें।
-              </p>
-            </li>
-          </ol>
         </section>
 
         {/* Free Offline Local Ollama Setup */}

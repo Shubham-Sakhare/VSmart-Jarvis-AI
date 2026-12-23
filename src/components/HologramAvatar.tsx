@@ -157,7 +157,7 @@ export function HologramAvatar({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.32;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setClearColor(0x000000, 0);
@@ -201,8 +201,8 @@ export function HologramAvatar({
     keyLight.position.set(1.8, 3.8, 3.8);
     if (!isSoftwareGl) {
       keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(2048, 2048);
-      keyLight.shadow.radius = 3.5;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.radius = 2.5;
       keyLight.shadow.camera.near = 0.5;
       keyLight.shadow.camera.far = 14;
       keyLight.shadow.camera.left = -2.4;
@@ -385,7 +385,7 @@ export function HologramAvatar({
     };
 
     const applyCalmDpr = (calm: boolean) => {
-      const targetRatio = calm || isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      const targetRatio = calm || isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       if (renderer.getPixelRatio() !== targetRatio) {
         renderer.setPixelRatio(targetRatio);
         handleResize();
@@ -442,6 +442,10 @@ export function HologramAvatar({
 
     function tick() {
       if (disposed) return;
+      if (typeof document !== 'undefined' && document.hidden) {
+        frameId = window.setTimeout(tick, 450);
+        return;
+      }
       const delta = Math.min(clock.getDelta(), 0.1);
       const elapsed = clock.getElapsedTime();
       const st = liveStateRef.current;

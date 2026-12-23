@@ -4,8 +4,7 @@
   "copyright": "Copyright © 2026 VSmart AI",
   "asar": false,
   "directories": {
-    "output": "release",
-    "buildResources": "build-resources"
+    "output": "release"
   },
   "files": [
     "dist/**/*",
@@ -51,6 +50,9 @@
     "shortcutName": "VSmart AI",
     "deleteAppDataOnUninstall": false,
     "installerLanguages": ["en_US"],
-    "language": "1033"
+    "language": "1033",
+    "artifactName": "VSmart-AI-Setup-${version}.exe",
+    "uninstallDisplayName": "VSmart AI Desktop",
+    "include": "installer.nsh"
   }
 }

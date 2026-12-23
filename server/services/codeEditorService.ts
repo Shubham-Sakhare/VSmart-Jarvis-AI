@@ -30,7 +30,7 @@ interface EditorProbeDefinition {
   extraArgs?: string[];
 }
 
-const CACHE_TTL_MS = 45_000;
+const CACHE_TTL_MS = 10 * 60_000;
 let cachedReport: DevEnvironmentReport | null = null;
 let cachedAt = 0;
 let internalEditorsById = new Map<string, InternalDetectedEditor>();

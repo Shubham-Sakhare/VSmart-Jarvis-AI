@@ -1,5 +1,6 @@
-import { spawnSync } from 'node:child_process';
 import type { ToolExecutionResult } from '../../shared/types.ts';
+import { spawnSync, spawn } from 'node:child_process';
+import fs from 'node:fs';
 import { analyzeDevEnvironment } from './codeEditorService.ts';
 import { getSessionContext } from './contextManager.ts';
 import { listProjects } from './projectStudioService.ts';
@@ -10,70 +11,81 @@ import {
 } from './systemAppsService.ts';
 import { executeTool } from './toolExecutor.ts';
 
-// Map of common app names to their Windows process executable names
-const APP_PROCESS_MAP: Record<string, string[]> = {
-  'vs code': ['Code.exe'],
-  'vscode': ['Code.exe'],
-  'visual studio code': ['Code.exe'],
-  'cursor': ['Cursor.exe'],
-  'notepad': ['notepad.exe'],
-  'chrome': ['chrome.exe'],
-  'google chrome': ['chrome.exe'],
-  'edge': ['msedge.exe'],
-  'microsoft edge': ['msedge.exe'],
-  'firefox': ['firefox.exe'],
-  'vlc': ['vlc.exe'],
-  'spotify': ['Spotify.exe'],
-  'discord': ['Discord.exe'],
-  'slack': ['slack.exe'],
-  'zoom': ['Zoom.exe'],
-  'teams': ['Teams.exe'],
-  'microsoft teams': ['Teams.exe'],
-  'paint': ['mspaint.exe'],
-  'calculator': ['CalculatorApp.exe', 'calc.exe'],
-  'task manager': ['Taskmgr.exe'],
-  'explorer': ['explorer.exe'],
-  'file explorer': ['explorer.exe'],
-  'word': ['WINWORD.EXE'],
-  'excel': ['EXCEL.EXE'],
-  'powerpoint': ['POWERPNT.EXE'],
-  'obs': ['obs64.exe', 'obs.exe'],
-  'steam': ['steam.exe'],
-  'postman': ['Postman.exe'],
-  'android studio': ['studio64.exe'],
-};
+// ─── Uninstall any Windows app by name ──────────────────────────────────────
+function uninstallWindowsApp(appName: string): { ok: boolean; message: string } {
+  const needle = appName.toLowerCase().replace(/\s+/g, '');
 
-function killAppByName(appName: string): { ok: boolean; killed: string[]; message: string } {
-  const processes = APP_PROCESS_MAP[appName.toLowerCase()] ?? [];
-  const killed: string[] = [];
+  // 1. Registry scan — HKCU + HKLM both
+  const regPaths = [
+    'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',
+    'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',
+    'HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',
+  ];
 
-  for (const proc of processes) {
-    const result = spawnSync('taskkill', ['/F', '/IM', proc], {
-      encoding: 'utf8',
-      timeout: 5000,
-      windowsHide: true,
-    });
-    if (result.status === 0) {
-      killed.push(proc);
+  for (const regPath of regPaths) {
+    const result = spawnSync(
+      'powershell.exe',
+      [
+        '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command',
+        `Get-ItemProperty "${regPath}" -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.DisplayName.ToLower().Replace(' ','') -like '*${needle}*' } | Select-Object -First 1 -ExpandProperty UninstallString`,
+      ],
+      { encoding: 'utf8', timeout: 6000, windowsHide: true }
+    );
+
+    const uninstallStr = result.stdout?.trim();
+    if (!uninstallStr) continue;
+
+    // Clean up MsiExec style
+    if (/msiexec/i.test(uninstallStr)) {
+      const msiMatch = /\{[A-F0-9-]+\}/i.exec(uninstallStr);
+      if (msiMatch) {
+        spawnSync('msiexec.exe', ['/x', msiMatch[0], '/qn', '/norestart'], {
+          timeout: 60000, windowsHide: true,
+        });
+        return { ok: true, message: `${appName} uninstall ho gaya.` };
+      }
+    }
+
+    // NSIS / Inno Setup style uninstaller
+    const exeMatch = /"([^"]+\.exe)"([^"]*)/.exec(uninstallStr);
+    if (exeMatch) {
+      const exePath = exeMatch[1];
+      const extraArgs = (exeMatch[2] || '').trim();
+      const uninstallArgs = extraArgs
+        ? extraArgs.split(/\s+/)
+        : ['/S', '/SILENT', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'];
+
+      if (fs.existsSync(exePath)) {
+        spawnSync(exePath, uninstallArgs, { timeout: 60000, windowsHide: true });
+        return { ok: true, message: `${appName} uninstall ho gaya.` };
+      }
     }
   }
 
-  if (killed.length > 0) {
-    return { ok: true, killed, message: `${appName} बंद कर दिया — ${killed.join(', ')} terminate हो गया।` };
-  }
-
-  // Fuzzy fallback: try taskkill with app name directly
-  const fuzzyProc = `${appName.replace(/\s+/g, '')}.exe`;
-  const fuzzy = spawnSync('taskkill', ['/F', '/IM', fuzzyProc], {
-    encoding: 'utf8',
-    timeout: 4000,
-    windowsHide: true,
+  // 2. Try winget as fallback
+  const winget = spawnSync('winget', ['uninstall', '--name', appName, '--silent', '--accept-source-agreements'], {
+    encoding: 'utf8', timeout: 60000, windowsHide: true,
   });
-  if (fuzzy.status === 0) {
-    return { ok: true, killed: [fuzzyProc], message: `${appName} बंद कर दिया।` };
+  if (winget.status === 0) {
+    return { ok: true, message: `${appName} winget se uninstall ho gaya.` };
   }
 
-  return { ok: false, killed: [], message: `${appName} का कोई process नहीं मिला — शायद पहले से बंद है।` };
+  return { ok: false, message: `${appName} nahi mila system pe uninstall karne ke liye. Pehle "Open system apps" se check karein.` };
+}
+
+// ─── Install any app via winget ─────────────────────────────────────────────
+function installWindowsApp(appName: string): { ok: boolean; message: string } {
+  // Try winget install
+  const winget = spawnSync(
+    'winget',
+    ['install', '--name', appName, '--silent', '--accept-package-agreements', '--accept-source-agreements'],
+    { encoding: 'utf8', timeout: 120000, windowsHide: true }
+  );
+  if (winget.status === 0) {
+    return { ok: true, message: `${appName} install ho gaya! Desktop shortcut check karein.` };
+  }
+  const errOut = (winget.stdout || winget.stderr || '').slice(0, 200);
+  return { ok: false, message: `${appName} install nahi ho saka: ${errOut || 'winget available nahi hai ya app nahi mili.'}` };
 }
 
 export interface FastPathResult {
@@ -711,12 +723,63 @@ export async function tryFastPathIntent(
     };
   }
 
-  // 5c-0b. Direct Close / Kill App (Hindi / Hinglish / English) — server-side taskkill, no Electron bridge wait
+  // 5c-0b. Uninstall App — registry + winget se seedha uninstall
+  const enUninstallMatch = /^(?:uninstall|remove app|app delete karo)\s+(.+)$/.exec(normalized);
+  const hiUninstallMatch = /^(.+?)\s+(?:uninstall karo|uninstall kar do|uninstall|remove karo|अनइंस्टॉल करो|अनइंस्टॉल कर दो|हटाओ|हटा दो)$/.exec(normalized);
+  const rawUninstallTarget = (enUninstallMatch?.[1] ?? hiUninstallMatch?.[1])?.trim().replace(/[?.!।]+$/, '');
+
+  if (rawUninstallTarget && rawUninstallTarget.length >= 2 && rawUninstallTarget.length <= 60 &&
+      !/^(it|this|that|ye|wo|isko|usko|file|folder)$/i.test(rawUninstallTarget)) {
+    const result = uninstallWindowsApp(rawUninstallTarget);
+    return {
+      matched: true,
+      responseText: result.ok
+        ? `जी बॉस, ${rawUninstallTarget} uninstall हो गया।`
+        : result.message,
+      toolResult: {
+        ok: result.ok,
+        toolName: 'desktop_action',
+        status: result.ok ? 'completed' : 'failed',
+        summary: result.message,
+        data: { action: 'uninstall_app', target: rawUninstallTarget },
+        verified: result.ok,
+        durationMs: 10,
+      },
+    };
+  }
+
+  // 5c-0c. Install App — winget se seedha install
+  const enInstallMatch = /^(?:install|download and install|setup)\s+(.+)$/.exec(normalized);
+  const hiInstallMatch = /^(.+?)\s+(?:install karo|install kar do|download karke install karo|इंस्टॉल करो|इंस्टॉल कर दो)$/.exec(normalized);
+  const rawInstallTarget = (enInstallMatch?.[1] ?? hiInstallMatch?.[1])?.trim().replace(/[?.!।]+$/, '');
+
+  if (rawInstallTarget && rawInstallTarget.length >= 2 && rawInstallTarget.length <= 60 &&
+      !/^(it|this|that|ye|wo|isko|usko)$/i.test(rawInstallTarget)) {
+    const result = installWindowsApp(rawInstallTarget);
+    return {
+      matched: true,
+      responseText: result.ok
+        ? `जी बॉस, ${rawInstallTarget} install हो गया। Desktop shortcut check करें।`
+        : result.message,
+      toolResult: {
+        ok: result.ok,
+        toolName: 'desktop_action',
+        status: result.ok ? 'completed' : 'failed',
+        summary: result.message,
+        data: { action: 'install_app', target: rawInstallTarget },
+        verified: result.ok,
+        durationMs: 10,
+      },
+    };
+  }
+
+  // 5c-0d. Close / Kill App — server-side taskkill
   const enCloseMatch = /^(?:close|exit|quit|kill|shut down|terminate)\s+(.+)$/.exec(normalized);
-  const hiCloseMatch = /^(.+?)\s+(?:band karo|close karo|band kar do|close kar do|hatao|बंद करो|बंद कर दो|क्लोज करो|बंद हो जाओ|बंद|exit karo)$/.exec(normalized);
+  const hiCloseMatch = /^(.+?)\s+(?:band karo|close karo|band kar do|close kar do|बंद करो|बंद कर दो|क्लोज करो|बंद)$/.exec(normalized);
   const rawCloseTarget = (enCloseMatch?.[1] ?? hiCloseMatch?.[1])?.trim().replace(/[?.!।]+$/, '');
 
-  if (rawCloseTarget && rawCloseTarget.length >= 2 && rawCloseTarget.length <= 48) {
+  if (rawCloseTarget && rawCloseTarget.length >= 2 && rawCloseTarget.length <= 48 &&
+      !/^(server|local server|सर्वर|लोकल सर्वर)$/i.test(rawCloseTarget)) {
     const killResult = killAppByName(rawCloseTarget);
     return {
       matched: true,
@@ -753,10 +816,26 @@ export async function tryFastPathIntent(
             : cleanNeedle.includes('sublime')
               ? 'Sublime Text'
               : 'VS Code';
+
+    // Known direct exe paths — fallback when Start Menu shortcut is missing
+    const DIRECT_EXE_PATHS: Record<string, string[]> = {
+      'VS Code': [
+        `${process.env.LOCALAPPDATA}\\Programs\\Microsoft VS Code\\Code.exe`,
+        'C:\\Program Files\\Microsoft VS Code\\Code.exe',
+        'C:\\Program Files (x86)\\Microsoft VS Code\\Code.exe',
+      ],
+      'Cursor': [
+        `${process.env.LOCALAPPDATA}\\Programs\\cursor\\Cursor.exe`,
+        `${process.env.APPDATA}\\Local\\Programs\\cursor\\Cursor.exe`,
+      ],
+    };
+
+    // 1. Try discovered apps first
     const discovered = discoverInstalledSystemApps(false);
     const matchedSystemEditor =
       discovered.apps.find((a) => a.name.toLowerCase() === displayName.toLowerCase()) ??
       discovered.apps.find((a) => a.name.toLowerCase().includes(displayName.toLowerCase()));
+
     if (matchedSystemEditor) {
       const launchRes = await launchDiscoveredSystemApp(matchedSystemEditor.id);
       return {
@@ -775,7 +854,30 @@ export async function tryFastPathIntent(
         },
       };
     }
-    const bridgeMsg = `${displayName} आपके PC पर खोलने के लिए VSmart Electron Desktop app जरूरी है। Web mode में मैं इसे अपने built-in editor या vscode.dev से नहीं बदलूँगा।`;
+
+    // 2. Direct exe path fallback
+    const directPaths = DIRECT_EXE_PATHS[displayName] ?? [];
+    for (const exePath of directPaths) {
+      if (exePath && fs.existsSync(exePath)) {
+        const child = spawn(exePath, [], { detached: true, stdio: 'ignore' });
+        child.unref();
+        return {
+          matched: true,
+          responseText: `जी बॉस, ${displayName} खोल दिया है।`,
+          toolResult: {
+            ok: true,
+            toolName: 'desktop_action',
+            status: 'completed',
+            summary: `Launched ${displayName} from ${exePath}`,
+            data: { appName: displayName, exePath },
+            verified: true,
+            durationMs: 5,
+          },
+        };
+      }
+    }
+
+    const bridgeMsg = `${displayName} आपके PC पर नहीं मिला। कृपया पहले install करें।`;
     return {
       matched: true,
       responseText: bridgeMsg,

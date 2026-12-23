@@ -272,10 +272,10 @@ export class TTSEngine {
     if (!this.settings.enabled || !this.settings.autoSpeak || this.aborted) return;
     this.sentenceBuffer += delta;
 
-    // Wait for a meaningful complete sentence (>= 20 chars) before starting a TTS stream
-    // so short replies use 1 smooth call without mid-sentence chopping.
+    // Wait for a meaningful complete sentence (>= 32 chars) before starting a stream
+    // so short replies use 1 smooth TTS call without mid-sentence chopping or quota waste.
     const boundaryMatch = /([.!?]\s+|।\s*|\n{2,})/.exec(this.sentenceBuffer);
-    if (boundaryMatch && boundaryMatch.index >= 20) {
+    if (boundaryMatch && boundaryMatch.index >= 32) {
       const cut = boundaryMatch.index + boundaryMatch[0].length;
       const chunk = this.sentenceBuffer.slice(0, cut);
       this.sentenceBuffer = this.sentenceBuffer.slice(cut);
@@ -373,11 +373,11 @@ export class TTSEngine {
       const activeCfg = item.overrideSettings ?? this.settings;
 
       if (activeCfg.engine === 'gemini' && Date.now() >= this.geminiQuotaCooldownUntil) {
-        // 1. Progressive 24kHz PCM streaming (auto-fails over flash-lite -> flash-tts on server)
+        // 1. Progressive 24kHz PCM streaming
         const streamResult = await this.playGeminiPcmStream(item.text, activeCfg);
         if (streamResult === 'played') continue;
 
-        // 2. If server returned 429 (all Gemini TTS models quota-exhausted), skip duplicate WAV call
+        // 2. If quota exceeded, set cooldown
         if (streamResult === 'quota_exceeded') {
           this.geminiQuotaCooldownUntil = Date.now() + 2 * 60_000;
         } else if (!this.aborted) {
@@ -388,11 +388,12 @@ export class TTSEngine {
           }
         }
 
-        // 3. Clean gender-matched Indian Browser Voice fallback
+        // 3. Browser TTS only as absolute last resort — do NOT use system voice
         if (!this.aborted) {
           await this.playBrowserTTS(item.text, activeCfg);
         }
       } else {
+        // Gemini on cooldown — use browser TTS silently
         await this.playBrowserTTS(item.text, activeCfg);
       }
     }
@@ -411,8 +412,8 @@ export class TTSEngine {
 
     const controller = new AbortController();
     this.activeControllers.add(controller);
-    // 6s first-byte timeout — fast enough to catch cold starts without long freezes
-    let firstByteTimer: number | null = window.setTimeout(() => controller.abort(), 6000);
+    // Only guard initial time-to-first-byte; clear once audio starts streaming so replies never cut off mid-sentence
+    let firstByteTimer: number | null = window.setTimeout(() => controller.abort(), 14000);
     const clearFirstByteTimer = () => {
       if (firstByteTimer !== null) {
         window.clearTimeout(firstByteTimer);
@@ -525,7 +526,7 @@ export class TTSEngine {
     if (this.aborted) return null;
     const controller = new AbortController();
     this.activeControllers.add(controller);
-    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    const timeout = window.setTimeout(() => controller.abort(), 14000);
     try {
       const voiceName = cfg.voiceName || 'Kore';
       const res = await fetch('/api/voice/tts', {

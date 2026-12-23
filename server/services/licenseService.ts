@@ -852,10 +852,9 @@ export async function getCurrentDeviceLicenseStatus(
     }
   } else if (provider === 'vtech_wp' && remoteBase) {
     const lastVerifiedMs = new Date(stored.lastVerifiedAt).getTime();
-    const shouldVerifyNow =
-      Boolean(options.forceVerify) ||
-      !hasVerifiedRemoteThisBoot ||
-      Date.now() - lastVerifiedMs > OFFLINE_GRACE_MS;
+    const isWithinGraceWindow =
+      Number.isFinite(lastVerifiedMs) && Date.now() - lastVerifiedMs <= OFFLINE_GRACE_MS;
+    const shouldVerifyNow = Boolean(options.forceVerify) || !isWithinGraceWindow;
 
     if (shouldVerifyNow) {
       const endpoint = buildVTechEndpointUrl(remoteBase, 'verify');

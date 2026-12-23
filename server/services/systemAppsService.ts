@@ -1,4 +1,4 @@
-import { execFile, spawn, spawnSync } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -28,9 +28,12 @@ export interface PublicSystemApp {
   source: string;
 }
 
-const CACHE_TTL_MS = 60_000;
+const CACHE_TTL_MS = 10 * 60_000;
 let cachedApps: DiscoveredSystemApp[] = [];
 let cacheExpiresAt = 0;
+let cachedWindowsStartApps: Array<{ name: string; appId: string }> = [];
+let windowsStartAppsLastFetchedAt = 0;
+let pendingWindowsStartAppsPromise: Promise<void> | null = null;
 
 function makeAppId(prefix: string, name: string, target: string): string {
   const slug = name
@@ -120,42 +123,67 @@ function walkWindowsUserPrograms(
   }
 }
 
-function discoverWindowsStartAppsViaPowerShell(): Array<{ name: string; appId: string }> {
-  try {
-    const out = spawnSync(
-      'powershell.exe',
-      [
-        '-NoProfile',
-        '-NonInteractive',
-        '-ExecutionPolicy',
-        'Bypass',
-        '-Command',
-        'Get-StartApps | Select-Object Name, AppID | ConvertTo-Json -Compress',
-      ],
-      {
-        encoding: 'utf8',
-        timeout: 4000,
-        windowsHide: true,
-        maxBuffer: 2 * 1024 * 1024,
-      }
-    );
-    if (out.status !== 0 || !out.stdout?.trim()) return [];
-    const parsed = JSON.parse(out.stdout.trim()) as
-      | Array<{ Name?: string; AppID?: string }>
-      | { Name?: string; AppID?: string };
-    const list = Array.isArray(parsed) ? parsed : [parsed];
-    const results: Array<{ name: string; appId: string }> = [];
-    for (const item of list) {
-      const name = typeof item?.Name === 'string' ? item.Name.trim() : '';
-      const appId = typeof item?.AppID === 'string' ? item.AppID.trim() : '';
-      if (!name || !appId) continue;
-      if (/(uninstall|readme|release notes|documentation|website|manual|help)/i.test(name)) continue;
-      results.push({ name, appId });
-    }
-    return results;
-  } catch {
-    return [];
+function refreshWindowsStartAppsInBackground(force = false): void {
+  if (process.platform !== 'win32') return;
+  if (pendingWindowsStartAppsPromise) return;
+  if (
+    !force &&
+    cachedWindowsStartApps.length > 0 &&
+    Date.now() - windowsStartAppsLastFetchedAt < CACHE_TTL_MS
+  ) {
+    return;
   }
+
+  pendingWindowsStartAppsPromise = (async () => {
+    try {
+      const { stdout } = await execFileAsync(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-Command',
+          'Get-StartApps | Select-Object Name, AppID | ConvertTo-Json -Compress',
+        ],
+        {
+          encoding: 'utf8',
+          timeout: 5000,
+          windowsHide: true,
+          maxBuffer: 2 * 1024 * 1024,
+        }
+      );
+      if (!stdout?.trim()) return;
+      const parsed = JSON.parse(stdout.trim()) as
+        | Array<{ Name?: string; AppID?: string }>
+        | { Name?: string; AppID?: string };
+      const list = Array.isArray(parsed) ? parsed : [parsed];
+      const results: Array<{ name: string; appId: string }> = [];
+      for (const item of list) {
+        const name = typeof item?.Name === 'string' ? item.Name.trim() : '';
+        const appId = typeof item?.AppID === 'string' ? item.AppID.trim() : '';
+        if (!name || !appId) continue;
+        if (/(uninstall|readme|release notes|documentation|website|manual|help)/i.test(name)) continue;
+        results.push({ name, appId });
+      }
+      if (results.length > 0) {
+        cachedWindowsStartApps = results;
+        windowsStartAppsLastFetchedAt = Date.now();
+        // Rebuild merged cache cleanly so UWP/Store apps appear without blocking any request
+        cachedApps = discoverWindowsApps();
+        cacheExpiresAt = Date.now() + CACHE_TTL_MS;
+      }
+    } catch {
+      // Non-fatal on restricted Windows systems
+    } finally {
+      pendingWindowsStartAppsPromise = null;
+    }
+  })();
+}
+
+function discoverWindowsStartAppsViaPowerShell(): Array<{ name: string; appId: string }> {
+  refreshWindowsStartAppsInBackground(false);
+  return cachedWindowsStartApps;
 }
 
 function discoverWindowsApps(): DiscoveredSystemApp[] {

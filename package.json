@@ -11,7 +11,6 @@
     "build": "vite build && esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=server.js",
     "build:electron": "esbuild electron/main.ts --bundle --platform=node --format=cjs --packages=external --outfile=electron-dist/main.cjs && esbuild electron/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=electron-dist/preload.cjs && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --outfile=electron-dist/server.cjs",
     "dist:win": "npm run build && npm run build:electron && npx electron-builder --config electron-builder.json --win nsis --x64",
-    "dist:win:clean": "npm run clean && npm run build && npm run build:electron && npx electron-builder --config electron-builder.json --win nsis --x64",
     "start": "node server.js",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js electron-dist release",

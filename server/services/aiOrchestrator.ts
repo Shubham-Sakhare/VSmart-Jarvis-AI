@@ -288,9 +288,9 @@ const BALANCED_FALLBACK_MODEL = 'gemini-helium';
 const MODEL_OVERLOAD_COOLDOWN_MS = 90_000;
 const MODEL_RATE_LIMIT_COOLDOWN_MS = 3 * 60_000;
 const MODEL_QUOTA_COOLDOWN_MS = 10 * 60_000;
-const TOOL_TURN_PACING_MS = 1_200;
-const GLOBAL_MIN_GEMINI_GAP_MS = 1_100;
-const PRIMARY_OPEN_TIMEOUT_MS = 6_500;
+const TOOL_TURN_PACING_MS = 250;
+const GLOBAL_MIN_GEMINI_GAP_MS = 150;
+const PRIMARY_OPEN_TIMEOUT_MS = 3_800;
 const overloadedModelsUntil = new Map<string, number>();
 let lastGeminiCallAt = 0;
 
@@ -655,53 +655,49 @@ export async function runOrchestrator(input: OrchestratorInput): Promise<void> {
 
     // 4. Gemini Cloud Orchestration (Default / Recommended)
     if (!isGeminiConfigured()) {
-      // Only probe Ollama if user explicitly selected it in Settings
-      // Avoid slow network probe on every request when Gemini key is missing
-      if (settings.ai.provider === 'ollama') {
-        const localOllama = await detectOllamaStatus(settings.ai.ollamaUrl);
-        const fallbackModel = settings.ai.ollamaModel || localOllama.models[0]?.name;
-        if (localOllama.reachable && fallbackModel) {
-          emit({ type: 'meta', provider: 'ollama', model: fallbackModel });
-          await runOllamaToolLoop({
-            ollamaUrl: settings.ai.ollamaUrl,
-            model: fallbackModel,
-            systemInstruction,
-            userMessage,
-            history,
-            screenImageBase64,
-            isElectronRuntime,
-            sessionId: effectiveSessionId,
-            complexity,
-            language: settings.voice.language,
-            loopGuard,
-            activePlan,
-            setPlan: (p) => {
-              activePlan = p;
-              syncSnapshot(
-                p.status === 'completed'
-                  ? 'completed'
-                  : p.status === 'cancelled'
-                    ? 'cancelled'
-                    : p.status === 'failed'
-                      ? 'failed'
-                      : 'running',
-                p
-              );
-              emit({ type: 'plan', plan: p });
-            },
-            signal,
-            emit,
-            startedAt,
-          });
-          return;
-        }
+      const localOllama = await detectOllamaStatus(settings.ai.ollamaUrl);
+      const fallbackModel = settings.ai.ollamaModel || localOllama.models[0]?.name;
+      if (localOllama.reachable && fallbackModel) {
+        emit({ type: 'meta', provider: 'ollama', model: fallbackModel });
+        await runOllamaToolLoop({
+          ollamaUrl: settings.ai.ollamaUrl,
+          model: fallbackModel,
+          systemInstruction,
+          userMessage,
+          history,
+          screenImageBase64,
+          isElectronRuntime,
+          sessionId: effectiveSessionId,
+          complexity,
+          language: settings.voice.language,
+          loopGuard,
+          activePlan,
+          setPlan: (p) => {
+            activePlan = p;
+            syncSnapshot(
+              p.status === 'completed'
+                ? 'completed'
+                : p.status === 'cancelled'
+                  ? 'cancelled'
+                  : p.status === 'failed'
+                    ? 'failed'
+                    : 'running',
+              p
+            );
+            emit({ type: 'plan', plan: p });
+          },
+          signal,
+          emit,
+          startedAt,
+        });
+        return;
       }
 
       syncSnapshot('failed', activePlan);
       emit({
         type: 'error',
         message:
-          'AI Brain अभी कनेक्ट नहीं है: कृपया Windows Environment Variable / .env में GEMINI_API_KEY सेट करें, या Settings में Local Ollama (ollama.com) चालू करें।',
+          '⚠️ GEMINI_API_KEY सेट नहीं है!\n\nVSmart AI चलाने के लिए:\n1. https://aistudio.google.com/apikey पर जाएं\n2. Free API Key बनाएं\n3. Windows Key → "env" type करें → Environment Variables खोलें\n4. User Variables में New → GEMINI_API_KEY → अपनी key paste करें → OK\n5. VSmart AI पूरी तरह बंद करके फिर से खोलें\n\nया Guide टैब खोलें — वहाँ step-by-step guide है।',
       });
       return;
     }
