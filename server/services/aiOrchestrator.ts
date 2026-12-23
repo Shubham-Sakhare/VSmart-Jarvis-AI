@@ -697,7 +697,7 @@ export async function runOrchestrator(input: OrchestratorInput): Promise<void> {
       emit({
         type: 'error',
         message:
-          '⚠️ GEMINI_API_KEY सेट नहीं है!\n\nVSmart AI चलाने के लिए:\n1. https://aistudio.google.com/apikey पर जाएं\n2. Free API Key बनाएं\n3. Windows Key → "env" type करें → Environment Variables खोलें\n4. User Variables में New → GEMINI_API_KEY → अपनी key paste करें → OK\n5. VSmart AI पूरी तरह बंद करके फिर से खोलें\n\nया Guide टैब खोलें — वहाँ step-by-step guide है।',
+          'AI Brain अभी कनेक्ट नहीं है: कृपया Windows Environment Variable / .env में GEMINI_API_KEY सेट करें, या Settings में Local Ollama (ollama.com) चालू करें।',
       });
       return;
     }

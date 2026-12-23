@@ -509,6 +509,40 @@ export function findDiscoveredAppById(appId: string): DiscoveredSystemApp | null
   return cachedApps.find((a) => a.id === appId) ?? null;
 }
 
+function spawnAndVerify(
+  command: string,
+  args: string[],
+  opts: { windowsHide?: boolean; waitMs?: number } = {}
+): Promise<{ ok: boolean; error?: string }> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok: boolean, error?: string) => {
+      if (settled) return;
+      settled = true;
+      resolve({ ok, error });
+    };
+    try {
+      const child = spawn(command, args, {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: opts.windowsHide ?? false,
+      });
+      child.once('error', (err) => finish(false, err.message));
+      child.once('exit', (code) => {
+        if (typeof code === 'number' && code !== 0) {
+          finish(false, `Process exited with code ${code}`);
+        } else {
+          finish(true);
+        }
+      });
+      child.unref();
+      setTimeout(() => finish(true), opts.waitMs ?? 180);
+    } catch (err) {
+      finish(false, err instanceof Error ? err.message : 'Spawn failed');
+    }
+  });
+}
+
 /**
  * Launches a previously discovered system application strictly by server-validated appId.
  * Never executes arbitrary user-supplied commands.
@@ -526,32 +560,47 @@ export async function launchDiscoveredSystemApp(
 
   try {
     if (app.launchKind === 'windows_uwp') {
-      // Launch Microsoft Store / UWP & StartApps safely using explorer.exe shell:AppsFolder\<AppID>
-      const child = spawn('explorer.exe', [`shell:AppsFolder\\${app.launchTarget}`], {
-        detached: true,
-        stdio: 'ignore',
+      const res = await spawnAndVerify('explorer.exe', [`shell:AppsFolder\\${app.launchTarget}`], {
+        windowsHide: true,
+        waitMs: 220,
       });
-      child.unref();
-      return { ok: true, appName: app.name, message: `Launched ${app.name}.` };
+      return res.ok
+        ? { ok: true, appName: app.name, message: `Launched ${app.name}.` }
+        : { ok: false, appName: app.name, message: `Could not launch ${app.name}: ${res.error}` };
     }
 
     if (app.launchKind === 'windows_shortcut' || app.launchKind === 'windows_uri') {
-      // explorer.exe safely opens .lnk shortcuts and ms-settings:/ms-screenclip: URIs without shell injection
-      const child = spawn('explorer.exe', [app.launchTarget], {
-        detached: true,
-        stdio: 'ignore',
+      if (app.launchKind === 'windows_shortcut' && !fs.existsSync(app.launchTarget)) {
+        return {
+          ok: false,
+          appName: app.name,
+          message: `Shortcut for ${app.name} was not found on this PC.`,
+        };
+      }
+      // cmd /c start "" "<target>" handles Windows .lnk shortcuts & ms-settings: URIs reliably
+      const res = await spawnAndVerify('cmd.exe', ['/c', 'start', '', app.launchTarget], {
+        windowsHide: true,
+        waitMs: 240,
       });
-      child.unref();
-      return { ok: true, appName: app.name, message: `Launched ${app.name}.` };
+      return res.ok
+        ? { ok: true, appName: app.name, message: `Launched ${app.name}.` }
+        : { ok: false, appName: app.name, message: `Could not launch ${app.name}: ${res.error}` };
     }
 
     if (app.launchKind === 'windows_exe') {
-      const child = spawn(app.launchTarget, app.launchArgs ?? [], {
-        detached: true,
-        stdio: 'ignore',
+      if (!fs.existsSync(app.launchTarget)) {
+        return {
+          ok: false,
+          appName: app.name,
+          message: `Executable for ${app.name} was not found on this PC.`,
+        };
+      }
+      const res = await spawnAndVerify(app.launchTarget, app.launchArgs ?? [], {
+        waitMs: 200,
       });
-      child.unref();
-      return { ok: true, appName: app.name, message: `Launched ${app.name}.` };
+      return res.ok
+        ? { ok: true, appName: app.name, message: `Launched ${app.name}.` }
+        : { ok: false, appName: app.name, message: `Could not launch ${app.name}: ${res.error}` };
     }
 
     if (app.launchKind === 'macos_app') {
@@ -569,12 +618,10 @@ export async function launchDiscoveredSystemApp(
       };
     }
 
-    const child = spawn(app.launchTarget, app.launchArgs ?? [], {
-      detached: true,
-      stdio: 'ignore',
-    });
-    child.unref();
-    return { ok: true, appName: app.name, message: `Launched ${app.name}.` };
+    const res = await spawnAndVerify(app.launchTarget, app.launchArgs ?? [], { waitMs: 180 });
+    return res.ok
+      ? { ok: true, appName: app.name, message: `Launched ${app.name}.` }
+      : { ok: false, appName: app.name, message: `Could not launch ${app.name}: ${res.error}` };
   } catch (err) {
     return {
       ok: false,

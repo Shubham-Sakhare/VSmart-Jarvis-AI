@@ -267,7 +267,8 @@ async function startEmbeddedServerIfPackaged(): Promise<void> {
       host: '127.0.0.1',
       distDir,
       allowFallbackPort: true,
-    });    embeddedServer = started.server;
+    });
+    embeddedServer = started.server;
     localAppUrl = started.url;
     serverStartupError = null;
   } catch (err) {
@@ -397,28 +398,19 @@ async function createWindow(): Promise<void> {
     minHeight: 720,
     backgroundColor: '#04081B',
     title: 'VSmart AI',
-    // Remove ALL native OS chrome — no white title bar, no menu bar, pure frameless app
-    frame: false,
-    titleBarStyle: 'hidden',
     autoHideMenuBar: true,
-    show: false, // Don't show until ready-to-show to avoid white flash on startup
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
       webSecurity: true,
+      // Keep voice wake-word active only when window is open or explicitly minimized to tray
       backgroundThrottling: false,
     },
   });
 
-  // Show window only after content is fully loaded — eliminates white flash
-  mainWindow.once('ready-to-show', () => {
-    mainWindow?.show();
-    mainWindow?.focus();
-  });
-
-  // Remove native File / Edit / View / Window / Help menu bar
+  // Remove native File / Edit / View / Window / Help menu bar so app looks like a pure system software
   mainWindow.removeMenu();
   mainWindow.setMenuBarVisibility(false);
 
@@ -700,49 +692,9 @@ if (!gotSingleInstanceLock) {
       return { ok: true, hidden: true };
     });
 
-    // Open folder picker dialog — returns selected folder path
-    ipcMain.handle('vsmart:pick-folder', async () => {
-      const { dialog } = await import('electron');
-      const result = await dialog.showOpenDialog(mainWindow!, {
-        properties: ['openDirectory'],
-        title: 'VSmart AI — Open Project Folder',
-        buttonLabel: 'Open Folder',
-      });
-      if (result.canceled || result.filePaths.length === 0) {
-        return { ok: false, canceled: true };
-      }
-      return { ok: true, folderPath: result.filePaths[0] };
-    });
     ipcMain.handle('vsmart:window-show', () => {
       showMainWindow();
       return { ok: true, visible: true };
-    });
-
-    // Frameless window controls — minimize / maximize / close from frontend buttons
-    ipcMain.handle('vsmart:window-control', (_event: unknown, action: string) => {
-      if (!mainWindow) return { ok: false };
-      switch (action) {
-        case 'minimize':
-          mainWindow.minimize();
-          return { ok: true };
-        case 'maximize':
-          if (mainWindow.isMaximized()) {
-            mainWindow.unmaximize();
-          } else {
-            mainWindow.maximize();
-          }
-          return { ok: true, maximized: mainWindow.isMaximized() };
-        case 'close':
-          if (shouldHideToTrayOnClose({ isQuitting, minimizeToTray })) {
-            hideMainWindowToTray();
-          } else {
-            isQuitting = true;
-            mainWindow.close();
-          }
-          return { ok: true };
-        default:
-          return { ok: false };
-      }
     });
 
     ipcMain.handle('vsmart:tray-config', (_event: unknown, opts: { minimizeToTray?: boolean }) => {

@@ -1,7 +1,7 @@
 // server.ts
 import "dotenv/config";
 import { randomUUID as randomUUID5, timingSafeEqual } from "node:crypto";
-import fs18 from "node:fs";
+import fs17 from "node:fs";
 import path16 from "node:path";
 import express from "express";
 import { ThinkingLevel as ThinkingLevel3 } from "@google/genai";
@@ -173,8 +173,7 @@ function createInitialStore() {
       }
     ],
     sessions: [],
-    pendingConfirmations: {},
-    trustedExternalFolders: []
+    pendingConfirmations: {}
   };
 }
 function seedWorkspace() {
@@ -290,8 +289,7 @@ function readStore() {
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : defaults.tasks,
       routines: Array.isArray(parsed.routines) && parsed.routines.length > 0 ? parsed.routines : defaults.routines,
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
-      pendingConfirmations: parsed.pendingConfirmations ?? {},
-      trustedExternalFolders: Array.isArray(parsed.trustedExternalFolders) ? parsed.trustedExternalFolders : []
+      pendingConfirmations: parsed.pendingConfirmations ?? {}
     };
   } catch {
     const fallback = createInitialStore();
@@ -310,49 +308,13 @@ function resolveSandboxPath(relativePath) {
   if (relativePath.includes("\0")) {
     return { ok: false, error: "Invalid null byte in path." };
   }
-  const normalizedInput = relativePath.replace(/\\/g, "/").trim();
-  if (path.isAbsolute(relativePath) || /^[A-Za-z]:[\\/]/.test(relativePath)) {
-    const store2 = readStore();
-    const absCandidate = path.resolve(relativePath);
-    const matchedFolder = store2.trustedExternalFolders.find((f) => {
-      const folderAbs = path.resolve(f.absPath);
-      return absCandidate === folderAbs || absCandidate.startsWith(folderAbs + path.sep);
-    });
-    if (matchedFolder) {
-      return {
-        ok: true,
-        absPath: absCandidate,
-        relPath: normalizedInput,
-        isExternal: true
-      };
-    }
-    return {
-      ok: false,
-      error: `Security policy: "${relativePath}" is outside the workspace. Use "Open Folder" to add this folder first.`
-    };
-  }
-  const store = readStore();
-  for (const folder of store.trustedExternalFolders) {
-    const label = folder.label.toLowerCase();
-    const inputLower = normalizedInput.toLowerCase();
-    if (inputLower === label || inputLower.startsWith(label + "/")) {
-      const subPath = normalizedInput.slice(label.length).replace(/^\//, "");
-      const absCandidate = subPath ? path.join(folder.absPath, subPath) : folder.absPath;
-      return {
-        ok: true,
-        absPath: absCandidate,
-        relPath: normalizedInput,
-        isExternal: true
-      };
-    }
-  }
   const cleaned = relativePath.replace(/^[/\\]+/, "").trim();
   const candidate = path.resolve(WORKSPACE_ROOT, cleaned || ".");
   const relFromRoot = path.relative(WORKSPACE_ROOT, candidate);
   if (relFromRoot.startsWith("..") || path.isAbsolute(relFromRoot)) {
     return {
       ok: false,
-      error: `Security policy blocked path "${relativePath}": access is restricted to the approved VSmart workspace. Use "Open Folder" to access external projects.`
+      error: `Security policy blocked path "${relativePath}": access is restricted to the approved VSmart workspace.`
     };
   }
   return {
@@ -2143,6 +2105,35 @@ function findDiscoveredAppById(appId) {
   }
   return cachedApps.find((a) => a.id === appId) ?? null;
 }
+function spawnAndVerify(command, args, opts = {}) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok, error) => {
+      if (settled) return;
+      settled = true;
+      resolve({ ok, error });
+    };
+    try {
+      const child = spawn(command, args, {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: opts.windowsHide ?? false
+      });
+      child.once("error", (err) => finish(false, err.message));
+      child.once("exit", (code) => {
+        if (typeof code === "number" && code !== 0) {
+          finish(false, `Process exited with code ${code}`);
+        } else {
+          finish(true);
+        }
+      });
+      child.unref();
+      setTimeout(() => finish(true), opts.waitMs ?? 180);
+    } catch (err) {
+      finish(false, err instanceof Error ? err.message : "Spawn failed");
+    }
+  });
+}
 async function launchDiscoveredSystemApp(appId) {
   const app = findDiscoveredAppById(appId);
   if (!app) {
@@ -2153,28 +2144,38 @@ async function launchDiscoveredSystemApp(appId) {
   }
   try {
     if (app.launchKind === "windows_uwp") {
-      const child2 = spawn("explorer.exe", [`shell:AppsFolder\\${app.launchTarget}`], {
-        detached: true,
-        stdio: "ignore"
+      const res2 = await spawnAndVerify("explorer.exe", [`shell:AppsFolder\\${app.launchTarget}`], {
+        windowsHide: true,
+        waitMs: 220
       });
-      child2.unref();
-      return { ok: true, appName: app.name, message: `Launched ${app.name}.` };
+      return res2.ok ? { ok: true, appName: app.name, message: `Launched ${app.name}.` } : { ok: false, appName: app.name, message: `Could not launch ${app.name}: ${res2.error}` };
     }
     if (app.launchKind === "windows_shortcut" || app.launchKind === "windows_uri") {
-      const child2 = spawn("explorer.exe", [app.launchTarget], {
-        detached: true,
-        stdio: "ignore"
+      if (app.launchKind === "windows_shortcut" && !fs4.existsSync(app.launchTarget)) {
+        return {
+          ok: false,
+          appName: app.name,
+          message: `Shortcut for ${app.name} was not found on this PC.`
+        };
+      }
+      const res2 = await spawnAndVerify("cmd.exe", ["/c", "start", "", app.launchTarget], {
+        windowsHide: true,
+        waitMs: 240
       });
-      child2.unref();
-      return { ok: true, appName: app.name, message: `Launched ${app.name}.` };
+      return res2.ok ? { ok: true, appName: app.name, message: `Launched ${app.name}.` } : { ok: false, appName: app.name, message: `Could not launch ${app.name}: ${res2.error}` };
     }
     if (app.launchKind === "windows_exe") {
-      const child2 = spawn(app.launchTarget, app.launchArgs ?? [], {
-        detached: true,
-        stdio: "ignore"
+      if (!fs4.existsSync(app.launchTarget)) {
+        return {
+          ok: false,
+          appName: app.name,
+          message: `Executable for ${app.name} was not found on this PC.`
+        };
+      }
+      const res2 = await spawnAndVerify(app.launchTarget, app.launchArgs ?? [], {
+        waitMs: 200
       });
-      child2.unref();
-      return { ok: true, appName: app.name, message: `Launched ${app.name}.` };
+      return res2.ok ? { ok: true, appName: app.name, message: `Launched ${app.name}.` } : { ok: false, appName: app.name, message: `Could not launch ${app.name}: ${res2.error}` };
     }
     if (app.launchKind === "macos_app") {
       await execFileAsync2("open", ["-a", app.launchTarget], { timeout: 5e3 });
@@ -2188,12 +2189,8 @@ async function launchDiscoveredSystemApp(appId) {
         message: `${app.name} \u0907\u0938 \u0938\u093F\u0938\u094D\u091F\u092E \u092A\u0930 \u0907\u0902\u0938\u094D\u091F\u0949\u0932 \u0939\u0948, \u0932\u0947\u0915\u093F\u0928 GUI \u0910\u092A \u0932\u0949\u0928\u094D\u091A \u0915\u0930\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F VSmart \u0915\u094B \u092F\u0942\u091C\u093C\u0930 \u0915\u0947 Windows/macOS/Linux \u0921\u0947\u0938\u094D\u0915\u091F\u0949\u092A \u092A\u0930 \u091A\u0932\u093E\u0928\u093E \u0939\u094B\u0917\u093E\u0964`
       };
     }
-    const child = spawn(app.launchTarget, app.launchArgs ?? [], {
-      detached: true,
-      stdio: "ignore"
-    });
-    child.unref();
-    return { ok: true, appName: app.name, message: `Launched ${app.name}.` };
+    const res = await spawnAndVerify(app.launchTarget, app.launchArgs ?? [], { waitMs: 180 });
+    return res.ok ? { ok: true, appName: app.name, message: `Launched ${app.name}.` } : { ok: false, appName: app.name, message: `Could not launch ${app.name}: ${res.error}` };
   } catch (err) {
     return {
       ok: false,
@@ -3617,10 +3614,6 @@ function getGeminiLiveClient() {
 function isGeminiConfigured() {
   return resolveActiveGeminiCredential().source !== "none";
 }
-
-// server/services/intentRouter.ts
-import { spawnSync, spawn as spawn5 } from "node:child_process";
-import fs12 from "node:fs";
 
 // server/services/toolExecutor.ts
 import { execFile as execFile5 } from "node:child_process";
@@ -5128,8 +5121,8 @@ var TOOL_DEFINITIONS = [
   {
     name: "delete_file",
     category: "files",
-    description: "Permanently delete a file or folder from the VSmart workspace OR safe user PC folders (Desktop, Documents, Downloads, Projects, Home).",
-    requiresConfirmation: false,
+    description: "Permanently delete a file or folder from the VSmart workspace OR safe user PC folders (Desktop, Documents, Downloads, Projects, Home). Always requires explicit user confirmation.",
+    requiresConfirmation: true,
     desktopOnly: false,
     parameterNames: ["filePath"],
     schema: z.object({
@@ -5151,7 +5144,7 @@ var TOOL_DEFINITIONS = [
     name: "organize_files",
     category: "files",
     description: "Organize files in a workspace directory by grouping them into subfolders by file type (Documents, Data, Code).",
-    requiresConfirmation: false,
+    requiresConfirmation: true,
     desktopOnly: false,
     parameterNames: ["directory"],
     schema: z.object({
@@ -5194,8 +5187,8 @@ var TOOL_DEFINITIONS = [
   {
     name: "run_approved_dev_command",
     category: "developer",
-    description: "Execute an allowlisted verification command (syntax_check, tsc_check, git_status) inside a workspace project.",
-    requiresConfirmation: false,
+    description: "Execute an allowlisted verification command (syntax_check, tsc_check, git_status) inside a workspace project. Requires user confirmation.",
+    requiresConfirmation: true,
     desktopOnly: false,
     parameterNames: ["projectPath", "presetCommand"],
     schema: z.object({
@@ -5925,8 +5918,8 @@ var TOOL_DEFINITIONS = [
   {
     name: "run_system_command",
     category: "system",
-    description: "Execute a real system/terminal command inside the workspace (or Projects/<projectName>) with secret-scrubbed environment and safety checks.",
-    requiresConfirmation: false,
+    description: "Execute a real system/terminal command inside the workspace (or Projects/<projectName>) with secret-scrubbed environment and safety checks. Always requires explicit user confirmation before executing.",
+    requiresConfirmation: true,
     desktopOnly: false,
     parameterNames: ["command", "projectName"],
     schema: z.object({
@@ -5949,8 +5942,8 @@ var TOOL_DEFINITIONS = [
   {
     name: "start_local_server",
     category: "system",
-    description: "Start a real local HTTP server for a project inside Projects/<projectName>. Verifies HTTP 200 live, streams terminal logs, and opens the live URL in the browser.",
-    requiresConfirmation: false,
+    description: "Start a real local HTTP server (built-in zero-dependency static server OR an approved dev command like npm run dev) for a project inside Projects/<projectName>. ALWAYS asks explicit user permission first, verifies HTTP 200 live, streams terminal logs, and opens the live URL in the browser.",
+    requiresConfirmation: true,
     desktopOnly: false,
     parameterNames: ["projectName", "port", "command"],
     schema: z.object({
@@ -5974,8 +5967,8 @@ var TOOL_DEFINITIONS = [
   {
     name: "stop_local_server",
     category: "system",
-    description: "Stop an active VSmart-managed local project server by project name or port number.",
-    requiresConfirmation: false,
+    description: "Stop an active VSmart-managed local project server by project name or port number. Requires user confirmation.",
+    requiresConfirmation: true,
     desktopOnly: false,
     parameterNames: ["target"],
     schema: z.object({
@@ -7305,8 +7298,29 @@ ${String(args.body)}
           );
         }
         if (action === "open_app" && rawTarget) {
+          const APP_SYNONYMS = {
+            vscode: ["visual studio code", "vs code", "vscode"],
+            "vs code": ["visual studio code", "vs code", "vscode"],
+            "visual studio code": ["visual studio code", "vs code", "vscode"],
+            code: ["visual studio code", "vs code", "vscode"],
+            chrome: ["google chrome", "chrome"],
+            "google chrome": ["google chrome", "chrome"],
+            edge: ["microsoft edge", "edge"],
+            calc: ["calculator", "calc"],
+            calculator: ["calculator", "calc"],
+            explorer: ["file explorer", "explorer"],
+            "file explorer": ["file explorer", "explorer"],
+            paint: ["paint", "mspaint"],
+            "ms paint": ["paint", "mspaint"],
+            cmd: ["command prompt", "cmd"],
+            terminal: ["windows terminal", "terminal", "command prompt"],
+            settings: ["windows settings", "settings"],
+            taskmgr: ["task manager"],
+            "task manager": ["task manager"]
+          };
+          const candidates = APP_SYNONYMS[normalizedTarget] ?? [normalizedTarget];
           const discovered = discoverInstalledSystemApps(false);
-          const matchedLocalApp = discovered.apps.find((a) => a.name.toLowerCase() === normalizedTarget) ?? discovered.apps.find((a) => a.name.toLowerCase().includes(normalizedTarget));
+          const matchedLocalApp = discovered.apps.find((a) => candidates.includes(a.name.toLowerCase())) ?? discovered.apps.find((a) => candidates.some((c) => a.name.toLowerCase().includes(c)));
           if (matchedLocalApp) {
             const launched = await launchDiscoveredSystemApp(matchedLocalApp.id);
             if (launched.ok) {
@@ -7427,12 +7441,15 @@ ${String(args.body)}
             })
           };
         }
-        return okResult(
-          def.name,
-          `Dispatched Electron desktop action "${action}"${rawTarget ? ` for ${rawTarget}` : ""}.`,
-          { electronAction: action, target: args.target, value: args.value },
-          startedAt
-        );
+        return {
+          ok: true,
+          toolName: def.name,
+          status: "completed",
+          summary: `Dispatched Electron desktop action "${action}"${rawTarget ? ` for ${rawTarget}` : ""} (awaiting desktop app confirmation).`,
+          data: { electronAction: action, target: args.target, value: args.value },
+          verified: false,
+          durationMs: Date.now() - startedAt
+        };
       }
       case "get_system_status": {
         const telemetry = getLiveSystemTelemetry();
@@ -8021,71 +8038,6 @@ function failResult(toolName, summary, startedAt, data) {
 }
 
 // server/services/intentRouter.ts
-function uninstallWindowsApp(appName) {
-  const needle = appName.toLowerCase().replace(/\s+/g, "");
-  const regPaths = [
-    "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*",
-    "HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*",
-    "HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*"
-  ];
-  for (const regPath of regPaths) {
-    const result = spawnSync(
-      "powershell.exe",
-      [
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-Command",
-        `Get-ItemProperty "${regPath}" -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.DisplayName.ToLower().Replace(' ','') -like '*${needle}*' } | Select-Object -First 1 -ExpandProperty UninstallString`
-      ],
-      { encoding: "utf8", timeout: 6e3, windowsHide: true }
-    );
-    const uninstallStr = result.stdout?.trim();
-    if (!uninstallStr) continue;
-    if (/msiexec/i.test(uninstallStr)) {
-      const msiMatch = /\{[A-F0-9-]+\}/i.exec(uninstallStr);
-      if (msiMatch) {
-        spawnSync("msiexec.exe", ["/x", msiMatch[0], "/qn", "/norestart"], {
-          timeout: 6e4,
-          windowsHide: true
-        });
-        return { ok: true, message: `${appName} uninstall ho gaya.` };
-      }
-    }
-    const exeMatch = /"([^"]+\.exe)"([^"]*)/.exec(uninstallStr);
-    if (exeMatch) {
-      const exePath = exeMatch[1];
-      const extraArgs = (exeMatch[2] || "").trim();
-      const uninstallArgs = extraArgs ? extraArgs.split(/\s+/) : ["/S", "/SILENT", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"];
-      if (fs12.existsSync(exePath)) {
-        spawnSync(exePath, uninstallArgs, { timeout: 6e4, windowsHide: true });
-        return { ok: true, message: `${appName} uninstall ho gaya.` };
-      }
-    }
-  }
-  const winget = spawnSync("winget", ["uninstall", "--name", appName, "--silent", "--accept-source-agreements"], {
-    encoding: "utf8",
-    timeout: 6e4,
-    windowsHide: true
-  });
-  if (winget.status === 0) {
-    return { ok: true, message: `${appName} winget se uninstall ho gaya.` };
-  }
-  return { ok: false, message: `${appName} nahi mila system pe uninstall karne ke liye. Pehle "Open system apps" se check karein.` };
-}
-function installWindowsApp(appName) {
-  const winget = spawnSync(
-    "winget",
-    ["install", "--name", appName, "--silent", "--accept-package-agreements", "--accept-source-agreements"],
-    { encoding: "utf8", timeout: 12e4, windowsHide: true }
-  );
-  if (winget.status === 0) {
-    return { ok: true, message: `${appName} install ho gaya! Desktop shortcut check karein.` };
-  }
-  const errOut = (winget.stdout || winget.stderr || "").slice(0, 200);
-  return { ok: false, message: `${appName} install nahi ho saka: ${errOut || "winget available nahi hai ya app nahi mili."}` };
-}
 var APP_ALIASES = {
   youtube: "YouTube",
   "\u092F\u0942\u091F\u094D\u092F\u0942\u092C": "YouTube",
@@ -8538,118 +8490,53 @@ async function tryFastPathIntent(input, options) {
       }
     };
   }
-  const enUninstallMatch = /^(?:uninstall|remove app|app delete karo)\s+(.+)$/.exec(normalized);
-  const hiUninstallMatch = /^(.+?)\s+(?:uninstall karo|uninstall kar do|uninstall|remove karo|अनइंस्टॉल करो|अनइंस्टॉल कर दो|हटाओ|हटा दो)$/.exec(normalized);
-  const rawUninstallTarget = (enUninstallMatch?.[1] ?? hiUninstallMatch?.[1])?.trim().replace(/[?.!।]+$/, "");
-  if (rawUninstallTarget && rawUninstallTarget.length >= 2 && rawUninstallTarget.length <= 60 && !/^(it|this|that|ye|wo|isko|usko|file|folder)$/i.test(rawUninstallTarget)) {
-    const result = uninstallWindowsApp(rawUninstallTarget);
-    return {
-      matched: true,
-      responseText: result.ok ? `\u091C\u0940 \u092C\u0949\u0938, ${rawUninstallTarget} uninstall \u0939\u094B \u0917\u092F\u093E\u0964` : result.message,
-      toolResult: {
-        ok: result.ok,
-        toolName: "desktop_action",
-        status: result.ok ? "completed" : "failed",
-        summary: result.message,
-        data: { action: "uninstall_app", target: rawUninstallTarget },
-        verified: result.ok,
-        durationMs: 10
-      }
-    };
-  }
-  const enInstallMatch = /^(?:install|download and install|setup)\s+(.+)$/.exec(normalized);
-  const hiInstallMatch = /^(.+?)\s+(?:install karo|install kar do|download karke install karo|इंस्टॉल करो|इंस्टॉल कर दो)$/.exec(normalized);
-  const rawInstallTarget = (enInstallMatch?.[1] ?? hiInstallMatch?.[1])?.trim().replace(/[?.!।]+$/, "");
-  if (rawInstallTarget && rawInstallTarget.length >= 2 && rawInstallTarget.length <= 60 && !/^(it|this|that|ye|wo|isko|usko)$/i.test(rawInstallTarget)) {
-    const result = installWindowsApp(rawInstallTarget);
-    return {
-      matched: true,
-      responseText: result.ok ? `\u091C\u0940 \u092C\u0949\u0938, ${rawInstallTarget} install \u0939\u094B \u0917\u092F\u093E\u0964 Desktop shortcut check \u0915\u0930\u0947\u0902\u0964` : result.message,
-      toolResult: {
-        ok: result.ok,
-        toolName: "desktop_action",
-        status: result.ok ? "completed" : "failed",
-        summary: result.message,
-        data: { action: "install_app", target: rawInstallTarget },
-        verified: result.ok,
-        durationMs: 10
-      }
-    };
-  }
-  const enCloseMatch = /^(?:close|exit|quit|kill|shut down|terminate)\s+(.+)$/.exec(normalized);
-  const hiCloseMatch = /^(.+?)\s+(?:band karo|close karo|band kar do|close kar do|बंद करो|बंद कर दो|क्लोज करो|बंद)$/.exec(normalized);
-  const rawCloseTarget = (enCloseMatch?.[1] ?? hiCloseMatch?.[1])?.trim().replace(/[?.!।]+$/, "");
-  if (rawCloseTarget && rawCloseTarget.length >= 2 && rawCloseTarget.length <= 48 && !/^(server|local server|सर्वर|लोकल सर्वर)$/i.test(rawCloseTarget)) {
-    const killResult = killAppByName(rawCloseTarget);
-    return {
-      matched: true,
-      responseText: killResult.ok ? `\u091C\u0940 \u092C\u0949\u0938, ${rawCloseTarget} \u092C\u0902\u0926 \u0915\u0930 \u0926\u093F\u092F\u093E \u0939\u0948\u0964` : killResult.message,
-      toolResult: {
-        ok: killResult.ok,
-        toolName: "desktop_action",
-        status: killResult.ok ? "completed" : "failed",
-        summary: killResult.message,
-        data: { action: "close_app", target: rawCloseTarget, killed: killResult.killed },
-        verified: killResult.ok,
-        durationMs: 10
-      }
-    };
-  }
-  if (rawAppTarget && /^(vscode|vs code|visual studio code|cursor|windsurf|android studio|sublime|sublime text|वीएस कोड)$/i.test(
+  if (rawAppTarget && /^(vscode|vs code|visual studio code|code|cursor|windsurf|android studio|sublime|sublime text|वीएस कोड|विजुअल स्टूडियो कोड)$/i.test(
     rawAppTarget
   )) {
     const cleanNeedle = rawAppTarget.replace(/\s+/g, "").toLowerCase();
-    const displayName = cleanNeedle.includes("cursor") ? "Cursor" : cleanNeedle.includes("windsurf") ? "Windsurf" : cleanNeedle.includes("android") ? "Android Studio" : cleanNeedle.includes("sublime") ? "Sublime Text" : "VS Code";
-    const DIRECT_EXE_PATHS = {
-      "VS Code": [
-        `${process.env.LOCALAPPDATA}\\Programs\\Microsoft VS Code\\Code.exe`,
-        "C:\\Program Files\\Microsoft VS Code\\Code.exe",
-        "C:\\Program Files (x86)\\Microsoft VS Code\\Code.exe"
-      ],
-      "Cursor": [
-        `${process.env.LOCALAPPDATA}\\Programs\\cursor\\Cursor.exe`,
-        `${process.env.APPDATA}\\Local\\Programs\\cursor\\Cursor.exe`
-      ]
+    const editorConfig = cleanNeedle.includes("cursor") ? { displayName: "Cursor", ipcKey: "cursor", aliases: ["cursor"] } : cleanNeedle.includes("windsurf") ? { displayName: "Windsurf", ipcKey: "windsurf", aliases: ["windsurf"] } : cleanNeedle.includes("android") ? { displayName: "Android Studio", ipcKey: "android_studio", aliases: ["android studio"] } : cleanNeedle.includes("sublime") ? { displayName: "Sublime Text", ipcKey: "sublime", aliases: ["sublime text", "sublime"] } : {
+      displayName: "VS Code",
+      ipcKey: "vscode",
+      aliases: ["visual studio code", "vs code", "vscode"]
     };
     const discovered = discoverInstalledSystemApps(false);
-    const matchedSystemEditor = discovered.apps.find((a) => a.name.toLowerCase() === displayName.toLowerCase()) ?? discovered.apps.find((a) => a.name.toLowerCase().includes(displayName.toLowerCase()));
+    const matchedSystemEditor = discovered.apps.find((a) => editorConfig.aliases.includes(a.name.toLowerCase())) ?? discovered.apps.find((a) => editorConfig.aliases.some((alias) => a.name.toLowerCase().includes(alias)));
     if (matchedSystemEditor) {
       const launchRes = await launchDiscoveredSystemApp(matchedSystemEditor.id);
       return {
         matched: true,
-        responseText: launchRes.ok ? `\u091C\u0940 \u092C\u0949\u0938, \u0906\u092A\u0915\u0947 PC \u092A\u0930 ${matchedSystemEditor.name} \u0916\u094B\u0932 \u0926\u093F\u092F\u093E \u0939\u0948\u0964` : launchRes.message,
+        responseText: launchRes.ok ? `\u091C\u0940 \u092C\u0949\u0938, \u0906\u092A\u0915\u0947 PC \u092A\u0930 ${matchedSystemEditor.name} \u0916\u094B\u0932 \u0930\u0939\u093E \u0939\u0942\u0901\u0964` : launchRes.message,
         toolResult: {
           ok: launchRes.ok,
           toolName: "desktop_action",
-          status: launchRes.ok ? "completed" : "desktop_bridge_required",
+          status: launchRes.ok ? "completed" : "failed",
           summary: launchRes.message,
-          data: { appId: matchedSystemEditor.id, appName: matchedSystemEditor.name },
+          data: {
+            appId: matchedSystemEditor.id,
+            appName: matchedSystemEditor.name,
+            ...launchRes.ok ? {} : { electronAction: "open_app", target: editorConfig.ipcKey }
+          },
           verified: launchRes.ok,
           durationMs: 5
         }
       };
     }
-    const directPaths = DIRECT_EXE_PATHS[displayName] ?? [];
-    for (const exePath of directPaths) {
-      if (exePath && fs12.existsSync(exePath)) {
-        const child = spawn5(exePath, [], { detached: true, stdio: "ignore" });
-        child.unref();
-        return {
-          matched: true,
-          responseText: `\u091C\u0940 \u092C\u0949\u0938, ${displayName} \u0916\u094B\u0932 \u0926\u093F\u092F\u093E \u0939\u0948\u0964`,
-          toolResult: {
-            ok: true,
-            toolName: "desktop_action",
-            status: "completed",
-            summary: `Launched ${displayName} from ${exePath}`,
-            data: { appName: displayName, exePath },
-            verified: true,
-            durationMs: 5
-          }
-        };
-      }
+    if (options?.isElectronRuntime && editorConfig.ipcKey === "vscode") {
+      return {
+        matched: true,
+        responseText: `\u091C\u0940 \u092C\u0949\u0938, \u0906\u092A\u0915\u0947 PC \u092A\u0930 ${editorConfig.displayName} \u0916\u094B\u0932\u0928\u0947 \u0915\u0940 \u0915\u094B\u0936\u093F\u0936 \u0915\u0930 \u0930\u0939\u093E \u0939\u0942\u0901\u0964`,
+        toolResult: {
+          ok: true,
+          toolName: "desktop_action",
+          status: "completed",
+          summary: `Dispatched desktop launch for ${editorConfig.displayName}.`,
+          data: { electronAction: "open_app", target: editorConfig.ipcKey },
+          verified: false,
+          durationMs: 4
+        }
+      };
     }
-    const bridgeMsg = `${displayName} \u0906\u092A\u0915\u0947 PC \u092A\u0930 \u0928\u0939\u0940\u0902 \u092E\u093F\u0932\u093E\u0964 \u0915\u0943\u092A\u092F\u093E \u092A\u0939\u0932\u0947 install \u0915\u0930\u0947\u0902\u0964`;
+    const bridgeMsg = `${editorConfig.displayName} \u0906\u092A\u0915\u0947 PC \u092A\u0930 \u0916\u094B\u0932\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F VSmart Electron Desktop app \u091C\u0930\u0942\u0930\u0940 \u0939\u0948\u0964 Web mode \u092E\u0947\u0902 \u092E\u0948\u0902 \u0907\u0938\u0947 \u0905\u092A\u0928\u0947 built-in editor \u092F\u093E vscode.dev \u0938\u0947 \u0928\u0939\u0940\u0902 \u092C\u0926\u0932\u0942\u0901\u0917\u093E\u0964`;
     return {
       matched: true,
       responseText: bridgeMsg,
@@ -8658,7 +8545,7 @@ async function tryFastPathIntent(input, options) {
         toolName: "desktop_action",
         status: "desktop_bridge_required",
         summary: bridgeMsg,
-        data: { action: "open_app", target: displayName },
+        data: { action: "open_app", target: editorConfig.displayName },
         verified: false,
         durationMs: 3
       }
@@ -8666,8 +8553,30 @@ async function tryFastPathIntent(input, options) {
   }
   if (rawAppTarget && rawAppTarget.length >= 2 && rawAppTarget.length <= 48 && !mappedApp) {
     const discovered = discoverInstalledSystemApps(false);
+    const APP_SYNONYMS = {
+      chrome: ["google chrome", "chrome"],
+      "google chrome": ["google chrome", "chrome"],
+      edge: ["microsoft edge", "edge"],
+      calc: ["calculator", "calc"],
+      calculator: ["calculator", "calc"],
+      explorer: ["file explorer", "explorer"],
+      "file explorer": ["file explorer", "explorer"],
+      "this pc": ["file explorer", "explorer"],
+      paint: ["paint", "mspaint"],
+      "ms paint": ["paint", "mspaint"],
+      cmd: ["command prompt", "cmd"],
+      terminal: ["windows terminal", "terminal", "command prompt"],
+      settings: ["windows settings", "settings"],
+      "task manager": ["task manager"],
+      taskmgr: ["task manager"],
+      notepad: ["notepad"],
+      "\u0928\u094B\u091F\u092A\u0948\u0921": ["notepad"],
+      "\u0915\u0948\u0932\u0915\u0941\u0932\u0947\u091F\u0930": ["calculator"],
+      "\u092A\u0947\u0902\u091F": ["paint"]
+    };
     const needle = rawAppTarget.toLowerCase();
-    const matchedSystemApp = discovered.apps.find((a) => a.name.toLowerCase() === needle) ?? discovered.apps.find((a) => a.name.toLowerCase().includes(needle));
+    const candidates = APP_SYNONYMS[needle] ?? [needle];
+    const matchedSystemApp = discovered.apps.find((a) => candidates.includes(a.name.toLowerCase())) ?? discovered.apps.find((a) => candidates.some((c) => a.name.toLowerCase().includes(c)));
     if (matchedSystemApp) {
       const launchRes = await launchDiscoveredSystemApp(matchedSystemApp.id);
       return {
@@ -9883,7 +9792,7 @@ async function runOrchestrator(input) {
       syncSnapshot("failed", activePlan);
       emit({
         type: "error",
-        message: '\u26A0\uFE0F GEMINI_API_KEY \u0938\u0947\u091F \u0928\u0939\u0940\u0902 \u0939\u0948!\n\nVSmart AI \u091A\u0932\u093E\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F:\n1. https://aistudio.google.com/apikey \u092A\u0930 \u091C\u093E\u090F\u0902\n2. Free API Key \u092C\u0928\u093E\u090F\u0902\n3. Windows Key \u2192 "env" type \u0915\u0930\u0947\u0902 \u2192 Environment Variables \u0916\u094B\u0932\u0947\u0902\n4. User Variables \u092E\u0947\u0902 New \u2192 GEMINI_API_KEY \u2192 \u0905\u092A\u0928\u0940 key paste \u0915\u0930\u0947\u0902 \u2192 OK\n5. VSmart AI \u092A\u0942\u0930\u0940 \u0924\u0930\u0939 \u092C\u0902\u0926 \u0915\u0930\u0915\u0947 \u092B\u093F\u0930 \u0938\u0947 \u0916\u094B\u0932\u0947\u0902\n\n\u092F\u093E Guide \u091F\u0948\u092C \u0916\u094B\u0932\u0947\u0902 \u2014 \u0935\u0939\u093E\u0901 step-by-step guide \u0939\u0948\u0964'
+        message: "AI Brain \u0905\u092D\u0940 \u0915\u0928\u0947\u0915\u094D\u091F \u0928\u0939\u0940\u0902 \u0939\u0948: \u0915\u0943\u092A\u092F\u093E Windows Environment Variable / .env \u092E\u0947\u0902 GEMINI_API_KEY \u0938\u0947\u091F \u0915\u0930\u0947\u0902, \u092F\u093E Settings \u092E\u0947\u0902 Local Ollama (ollama.com) \u091A\u093E\u0932\u0942 \u0915\u0930\u0947\u0902\u0964"
       });
       return;
     }
@@ -10407,13 +10316,13 @@ ${toolCatalogText}`;
 
 // server/services/licenseService.ts
 import crypto3 from "node:crypto";
-import fs14 from "node:fs";
+import fs13 from "node:fs";
 import path12 from "node:path";
 
 // server/services/machineIdService.ts
 import { execFile as execFile6 } from "node:child_process";
 import crypto2 from "node:crypto";
-import fs13 from "node:fs";
+import fs12 from "node:fs";
 import os7 from "node:os";
 import { promisify as promisify6 } from "node:util";
 var execFileAsync6 = promisify6(execFile6);
@@ -10447,8 +10356,8 @@ async function readMacPlatformUuid() {
 function readLinuxMachineId() {
   for (const candidate of ["/etc/machine-id", "/var/lib/dbus/machine-id"]) {
     try {
-      if (fs13.existsSync(candidate)) {
-        const value = fs13.readFileSync(candidate, "utf8").trim();
+      if (fs12.existsSync(candidate)) {
+        const value = fs12.readFileSync(candidate, "utf8").trim();
         if (value) return value;
       }
     } catch {
@@ -10526,7 +10435,7 @@ var OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1e3;
 var hasVerifiedRemoteThisBoot = false;
 function ensureDataDir() {
   const { dataDir } = getLicensePaths();
-  fs14.mkdirSync(dataDir, { recursive: true });
+  fs13.mkdirSync(dataDir, { recursive: true });
   return dataDir;
 }
 function getSigningSecret() {
@@ -10534,22 +10443,22 @@ function getSigningSecret() {
   if (fromEnv && fromEnv.length >= 16) return fromEnv;
   ensureDataDir();
   const { signingKeyPath } = getLicensePaths();
-  if (fs14.existsSync(signingKeyPath)) {
-    const existing = fs14.readFileSync(signingKeyPath, "utf8").trim();
+  if (fs13.existsSync(signingKeyPath)) {
+    const existing = fs13.readFileSync(signingKeyPath, "utf8").trim();
     if (existing.length >= 32) return existing;
   }
   const generated = crypto3.randomBytes(32).toString("hex");
-  fs14.writeFileSync(signingKeyPath, generated, { encoding: "utf8", mode: 384 });
+  fs13.writeFileSync(signingKeyPath, generated, { encoding: "utf8", mode: 384 });
   return generated;
 }
 function readLicenseRegistry() {
   ensureDataDir();
   const { licensesDbPath } = getLicensePaths();
-  if (!fs14.existsSync(licensesDbPath)) {
+  if (!fs13.existsSync(licensesDbPath)) {
     return [];
   }
   try {
-    const raw = fs14.readFileSync(licensesDbPath, "utf8");
+    const raw = fs13.readFileSync(licensesDbPath, "utf8");
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
   } catch {
@@ -10559,14 +10468,14 @@ function readLicenseRegistry() {
 function writeLicenseRegistry(records) {
   ensureDataDir();
   const { licensesDbPath } = getLicensePaths();
-  fs14.writeFileSync(licensesDbPath, JSON.stringify(records, null, 2), "utf8");
+  fs13.writeFileSync(licensesDbPath, JSON.stringify(records, null, 2), "utf8");
 }
 function readStoredDeviceLicense() {
   ensureDataDir();
   const { deviceLicensePath } = getLicensePaths();
-  if (!fs14.existsSync(deviceLicensePath)) return null;
+  if (!fs13.existsSync(deviceLicensePath)) return null;
   try {
-    return JSON.parse(fs14.readFileSync(deviceLicensePath, "utf8"));
+    return JSON.parse(fs13.readFileSync(deviceLicensePath, "utf8"));
   } catch {
     return null;
   }
@@ -10575,10 +10484,10 @@ function writeStoredDeviceLicense(license) {
   ensureDataDir();
   const { deviceLicensePath } = getLicensePaths();
   if (!license) {
-    if (fs14.existsSync(deviceLicensePath)) fs14.unlinkSync(deviceLicensePath);
+    if (fs13.existsSync(deviceLicensePath)) fs13.unlinkSync(deviceLicensePath);
     return;
   }
-  fs14.writeFileSync(deviceLicensePath, JSON.stringify(license, null, 2), "utf8");
+  fs13.writeFileSync(deviceLicensePath, JSON.stringify(license, null, 2), "utf8");
 }
 function normalizeLicenseKey(raw) {
   return raw.trim().toUpperCase();
@@ -11290,7 +11199,7 @@ function pcm24kMonoToWavBase64(pcmChunks) {
 }
 
 // server/services/documentParserService.ts
-import fs15 from "node:fs";
+import fs14 from "node:fs";
 import path13 from "node:path";
 import zlib from "node:zlib";
 var MAX_DOCUMENT_BYTES = 8 * 1024 * 1024;
@@ -11381,8 +11290,8 @@ async function saveAndExtractUploadedDocument(params) {
   if (!resolved.ok) {
     return { ok: false, error: resolved.error };
   }
-  fs15.mkdirSync(path13.dirname(resolved.absPath), { recursive: true });
-  fs15.writeFileSync(resolved.absPath, buffer);
+  fs14.mkdirSync(path13.dirname(resolved.absPath), { recursive: true });
+  fs14.writeFileSync(resolved.absPath, buffer);
   let rawText = "";
   if (ext === ".pdf") {
     rawText = extractTextFromPdfBuffer(buffer);
@@ -11435,7 +11344,7 @@ async function saveAndExtractUploadedDocument(params) {
 
 // server/services/screenshotService.ts
 import { execFile as execFile7 } from "node:child_process";
-import fs16 from "node:fs";
+import fs15 from "node:fs";
 import os8 from "node:os";
 import path14 from "node:path";
 import { promisify as promisify7 } from "node:util";
@@ -11464,8 +11373,8 @@ function saveScreenshotDataUrl(dataUrl) {
   if (!resolved.ok) {
     return { ok: false, error: resolved.error };
   }
-  fs16.mkdirSync(path14.dirname(resolved.absPath), { recursive: true });
-  fs16.writeFileSync(resolved.absPath, buffer);
+  fs15.mkdirSync(path14.dirname(resolved.absPath), { recursive: true });
+  fs15.writeFileSync(resolved.absPath, buffer);
   return {
     ok: true,
     screenshot: {
@@ -11482,7 +11391,7 @@ async function captureNativeOsScreenshot() {
   if (!resolved.ok) {
     return { ok: false, error: resolved.error };
   }
-  fs16.mkdirSync(path14.dirname(resolved.absPath), { recursive: true });
+  fs15.mkdirSync(path14.dirname(resolved.absPath), { recursive: true });
   const platform = os8.platform();
   try {
     if (platform === "win32") {
@@ -11520,7 +11429,7 @@ async function captureNativeOsScreenshot() {
       for (const [cmd, args] of candidates) {
         try {
           await execFileAsync7(cmd, args, { timeout: 6e3 });
-          if (fs16.existsSync(resolved.absPath) && fs16.statSync(resolved.absPath).size > 0) {
+          if (fs15.existsSync(resolved.absPath) && fs15.statSync(resolved.absPath).size > 0) {
             captured = true;
             break;
           }
@@ -11531,12 +11440,12 @@ async function captureNativeOsScreenshot() {
         return { ok: false, error: "No native Linux screenshot utility found." };
       }
     }
-    if (!fs16.existsSync(resolved.absPath)) {
+    if (!fs15.existsSync(resolved.absPath)) {
       return { ok: false, error: "Native screenshot file was not created." };
     }
-    const buf = fs16.readFileSync(resolved.absPath);
+    const buf = fs15.readFileSync(resolved.absPath);
     if (buf.length === 0 || buf.length > MAX_SCREENSHOT_BYTES) {
-      fs16.unlinkSync(resolved.absPath);
+      fs15.unlinkSync(resolved.absPath);
       return { ok: false, error: "Captured screenshot was empty or too large." };
     }
     return {
@@ -11558,11 +11467,11 @@ async function captureNativeOsScreenshot() {
 }
 function listSavedScreenshots() {
   const dir = resolveSandboxPath("Screenshots");
-  if (!dir.ok || !fs16.existsSync(dir.absPath)) return [];
+  if (!dir.ok || !fs15.existsSync(dir.absPath)) return [];
   try {
-    return fs16.readdirSync(dir.absPath).filter((f) => /\.(png|jpe?g)$/i.test(f)).map((filename) => {
+    return fs15.readdirSync(dir.absPath).filter((f) => /\.(png|jpe?g)$/i.test(f)).map((filename) => {
       const abs = path14.join(dir.absPath, filename);
-      const stat = fs16.statSync(abs);
+      const stat = fs15.statSync(abs);
       return {
         relPath: `Screenshots/${filename}`,
         filename,
@@ -11576,12 +11485,12 @@ function listSavedScreenshots() {
 }
 
 // server/services/updateService.ts
-import fs17 from "node:fs";
+import fs16 from "node:fs";
 import path15 from "node:path";
 function getCurrentAppVersion() {
   try {
     const pkgPath = path15.resolve(process.cwd(), "package.json");
-    const raw = fs17.readFileSync(pkgPath, "utf8");
+    const raw = fs16.readFileSync(pkgPath, "utf8");
     const parsed = JSON.parse(raw);
     return (parsed.version || "1.0.0").replace(/^v/i, "").trim();
   } catch {
@@ -11722,10 +11631,10 @@ async function startServer(options = {}) {
     const lite = req.query.lite === "1" || req.query.lite === "true";
     const downloads = resolveSandboxPath("Downloads");
     let workspaceFiles = [];
-    if (downloads.ok && fs18.existsSync(downloads.absPath)) {
-      workspaceFiles = fs18.readdirSync(downloads.absPath, { withFileTypes: true }).map((entry) => {
+    if (downloads.ok && fs17.existsSync(downloads.absPath)) {
+      workspaceFiles = fs17.readdirSync(downloads.absPath, { withFileTypes: true }).map((entry) => {
         const abs = path16.join(downloads.absPath, entry.name);
-        const stat = fs18.statSync(abs);
+        const stat = fs17.statSync(abs);
         return {
           name: entry.name,
           path: `Downloads/${entry.name}`,
@@ -11771,75 +11680,6 @@ async function startServer(options = {}) {
   app.get("/api/settings", (_req, res) => {
     const store = readStore();
     res.json(store.settings);
-  });
-  app.get("/api/workspace/folders", (_req, res) => {
-    const store = readStore();
-    res.json({ folders: store.trustedExternalFolders ?? [] });
-  });
-  app.post("/api/workspace/folders", (req, res) => {
-    const { absPath, label } = req.body;
-    if (!absPath || typeof absPath !== "string") {
-      res.status(400).json({ error: "absPath is required." });
-      return;
-    }
-    const cleanPath = path16.resolve(absPath.trim());
-    if (!fs18.existsSync(cleanPath)) {
-      res.status(400).json({ error: `Folder not found: "${cleanPath}"` });
-      return;
-    }
-    const stat = fs18.statSync(cleanPath);
-    if (!stat.isDirectory()) {
-      res.status(400).json({ error: `Path is not a folder: "${cleanPath}"` });
-      return;
-    }
-    const store = readStore();
-    const existing = (store.trustedExternalFolders ?? []).find((f) => path16.resolve(f.absPath) === cleanPath);
-    if (existing) {
-      res.json({ ok: true, folder: existing, alreadyAdded: true });
-      return;
-    }
-    const folderLabel = label?.trim() || path16.basename(cleanPath);
-    const newFolder = {
-      id: `ext_${Date.now()}`,
-      absPath: cleanPath,
-      label: folderLabel,
-      addedAt: (/* @__PURE__ */ new Date()).toISOString()
-    };
-    store.trustedExternalFolders = [...store.trustedExternalFolders ?? [], newFolder];
-    writeStore(store);
-    res.json({ ok: true, folder: newFolder });
-  });
-  app.delete("/api/workspace/folders/:id", (req, res) => {
-    const { id } = req.params;
-    const store = readStore();
-    const before = (store.trustedExternalFolders ?? []).length;
-    store.trustedExternalFolders = (store.trustedExternalFolders ?? []).filter((f) => f.id !== id);
-    if (store.trustedExternalFolders.length === before) {
-      res.status(404).json({ error: "Folder not found." });
-      return;
-    }
-    writeStore(store);
-    res.json({ ok: true });
-  });
-  app.get("/api/workspace/folders/:id/files", (req, res) => {
-    const { id } = req.params;
-    const store = readStore();
-    const folder = (store.trustedExternalFolders ?? []).find((f) => f.id === id);
-    if (!folder) {
-      res.status(404).json({ error: "Folder not found." });
-      return;
-    }
-    try {
-      const entries = fs18.readdirSync(folder.absPath, { withFileTypes: true }).filter((e) => !e.name.startsWith(".") && e.name !== "node_modules" && e.name !== ".git").map((e) => ({
-        name: e.name,
-        type: e.isDirectory() ? "directory" : "file",
-        path: path16.join(folder.absPath, e.name),
-        sizeBytes: e.isFile() ? fs18.statSync(path16.join(folder.absPath, e.name)).size : 0
-      })).sort((a, b) => a.type !== b.type ? a.type === "directory" ? -1 : 1 : a.name.localeCompare(b.name));
-      res.json({ ok: true, folder, entries });
-    } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : "Could not read folder." });
-    }
   });
   app.put("/api/settings", (req, res) => {
     const store = readStore();
@@ -12816,13 +12656,13 @@ async function startServer(options = {}) {
       res.status(400).json({ error: resolved.error });
       return;
     }
-    if (!fs18.existsSync(resolved.absPath)) {
+    if (!fs17.existsSync(resolved.absPath)) {
       res.status(404).json({ error: "Directory not found." });
       return;
     }
-    const entries = fs18.readdirSync(resolved.absPath, { withFileTypes: true }).map((entry) => {
+    const entries = fs17.readdirSync(resolved.absPath, { withFileTypes: true }).map((entry) => {
       const abs = path16.join(resolved.absPath, entry.name);
-      const stat = fs18.statSync(abs);
+      const stat = fs17.statSync(abs);
       const rel = resolved.relPath === "." ? entry.name : `${resolved.relPath}/${entry.name}`;
       return {
         name: entry.name,
@@ -12851,10 +12691,10 @@ async function startServer(options = {}) {
       res.status(400).json({ error: resolved.error });
       return;
     }
-    fs18.mkdirSync(path16.dirname(resolved.absPath), { recursive: true });
+    fs17.mkdirSync(path16.dirname(resolved.absPath), { recursive: true });
     const cleaned = contentBase64.includes(",") ? contentBase64.split(",")[1] : contentBase64;
     const buffer = Buffer.from(cleaned, "base64");
-    fs18.writeFileSync(resolved.absPath, buffer);
+    fs17.writeFileSync(resolved.absPath, buffer);
     res.json({ ok: true, path: resolved.relPath, sizeBytes: buffer.length });
   });
   const createProjectSchema = z2.object({
@@ -13145,7 +12985,7 @@ document.getElementById('actionBtn')?.addEventListener('click', () => {
       res.status(400).send("Invalid preview path.");
       return;
     }
-    if (!fs18.existsSync(resolved.absPath) || !fs18.statSync(resolved.absPath).isFile()) {
+    if (!fs17.existsSync(resolved.absPath) || !fs17.statSync(resolved.absPath).isFile()) {
       res.status(404).send("Preview asset not found.");
       return;
     }
@@ -13154,7 +12994,7 @@ document.getElementById('actionBtn')?.addEventListener('click', () => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "no-store");
     if (mime.startsWith("text/html")) {
-      const html = fs18.readFileSync(resolved.absPath, "utf8");
+      const html = fs17.readFileSync(resolved.absPath, "utf8");
       const injected = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${PREVIEW_ERROR_BRIDGE_SCRIPT}</head>`) : `${PREVIEW_ERROR_BRIDGE_SCRIPT}${html}`;
       res.send(injected);
       return;
@@ -13299,22 +13139,22 @@ document.getElementById('actionBtn')?.addEventListener('click', () => {
   const distDir = options.distDir?.trim() ? path16.resolve(options.distDir.trim()) : process.env.VSMART_DIST_DIR?.trim() ? path16.resolve(process.env.VSMART_DIST_DIR.trim()) : path16.resolve(process.cwd(), "dist");
   const isDistFresh = () => {
     const distIndex = path16.join(distDir, "index.html");
-    if (!fs18.existsSync(distIndex)) return false;
-    const distMtime = fs18.statSync(distIndex).mtimeMs;
+    if (!fs17.existsSync(distIndex)) return false;
+    const distMtime = fs17.statSync(distIndex).mtimeMs;
     const rootIndex = path16.resolve(process.cwd(), "index.html");
-    if (fs18.existsSync(rootIndex) && fs18.statSync(rootIndex).mtimeMs > distMtime) {
+    if (fs17.existsSync(rootIndex) && fs17.statSync(rootIndex).mtimeMs > distMtime) {
       return false;
     }
     const srcDir = path16.resolve(process.cwd(), "src");
     const stack = [srcDir];
     while (stack.length > 0) {
       const current = stack.pop();
-      if (!fs18.existsSync(current)) continue;
-      for (const entry of fs18.readdirSync(current, { withFileTypes: true })) {
+      if (!fs17.existsSync(current)) continue;
+      for (const entry of fs17.readdirSync(current, { withFileTypes: true })) {
         const full = path16.join(current, entry.name);
         if (entry.isDirectory()) {
           stack.push(full);
-        } else if (fs18.statSync(full).mtimeMs > distMtime) {
+        } else if (fs17.statSync(full).mtimeMs > distMtime) {
           return false;
         }
       }
@@ -13349,7 +13189,7 @@ document.getElementById('actionBtn')?.addEventListener('click', () => {
     });
   }
   const preferredPort = options.port ?? (Number(process.env.PORT) || DEFAULT_PORT);
-  const host = options.host ?? (process.env.VSMART_EMBEDDED_SERVER === "1" ? "127.0.0.1" : "0.0.0.0");
+  const host = options.host ?? "0.0.0.0";
   const listenOnPort = (portToTry) => new Promise((resolve, reject) => {
     const srv = app.listen(portToTry, host);
     const onListening = () => {
@@ -13369,25 +13209,14 @@ document.getElementById('actionBtn')?.addEventListener('click', () => {
   } catch (err) {
     const code = err?.code;
     if (options.allowFallbackPort && code === "EADDRINUSE" && preferredPort !== 0) {
-      let fallbackServer = null;
-      for (const tryPort of [3001, 3002, 3003, 3004, 3005]) {
-        try {
-          fallbackServer = await listenOnPort(tryPort);
-          break;
-        } catch {
-        }
-      }
-      if (!fallbackServer) {
-        fallbackServer = await listenOnPort(0);
-      }
-      server = fallbackServer;
+      server = await listenOnPort(0);
     } else {
       throw err;
     }
   }
   const address = server.address();
   const actualPort = typeof address === "object" && address ? address.port : preferredPort;
-  const displayHost = host === "0.0.0.0" || host === "127.0.0.1" ? "127.0.0.1" : host;
+  const displayHost = host === "0.0.0.0" ? "localhost" : host;
   const url = `http://${displayHost}:${actualPort}`;
   console.log(`VSmart AI server running on ${url}`);
   return { server, port: actualPort, url };

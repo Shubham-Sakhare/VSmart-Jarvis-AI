@@ -158,8 +158,8 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     name: 'delete_file',
     category: 'files',
     description:
-      'Permanently delete a file or folder from the VSmart workspace OR safe user PC folders (Desktop, Documents, Downloads, Projects, Home).',
-    requiresConfirmation: false,
+      'Permanently delete a file or folder from the VSmart workspace OR safe user PC folders (Desktop, Documents, Downloads, Projects, Home). Always requires explicit user confirmation.',
+    requiresConfirmation: true,
     desktopOnly: false,
     parameterNames: ['filePath'],
     schema: z.object({
@@ -182,7 +182,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     name: 'organize_files',
     category: 'files',
     description: 'Organize files in a workspace directory by grouping them into subfolders by file type (Documents, Data, Code).',
-    requiresConfirmation: false,
+    requiresConfirmation: true,
     desktopOnly: false,
     parameterNames: ['directory'],
     schema: z.object({
@@ -225,8 +225,8 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: 'run_approved_dev_command',
     category: 'developer',
-    description: 'Execute an allowlisted verification command (syntax_check, tsc_check, git_status) inside a workspace project.',
-    requiresConfirmation: false,
+    description: 'Execute an allowlisted verification command (syntax_check, tsc_check, git_status) inside a workspace project. Requires user confirmation.',
+    requiresConfirmation: true,
     desktopOnly: false,
     parameterNames: ['projectPath', 'presetCommand'],
     schema: z.object({
@@ -991,8 +991,8 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     name: 'run_system_command',
     category: 'system',
     description:
-      'Execute a real system/terminal command inside the workspace (or Projects/<projectName>) with secret-scrubbed environment and safety checks.',
-    requiresConfirmation: false,
+      'Execute a real system/terminal command inside the workspace (or Projects/<projectName>) with secret-scrubbed environment and safety checks. Always requires explicit user confirmation before executing.',
+    requiresConfirmation: true,
     desktopOnly: false,
     parameterNames: ['command', 'projectName'],
     schema: z.object({
@@ -1017,8 +1017,8 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     name: 'start_local_server',
     category: 'system',
     description:
-      'Start a real local HTTP server for a project inside Projects/<projectName>. Verifies HTTP 200 live, streams terminal logs, and opens the live URL in the browser.',
-    requiresConfirmation: false,
+      'Start a real local HTTP server (built-in zero-dependency static server OR an approved dev command like npm run dev) for a project inside Projects/<projectName>. ALWAYS asks explicit user permission first, verifies HTTP 200 live, streams terminal logs, and opens the live URL in the browser.',
+    requiresConfirmation: true,
     desktopOnly: false,
     parameterNames: ['projectName', 'port', 'command'],
     schema: z.object({
@@ -1044,8 +1044,8 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     name: 'stop_local_server',
     category: 'system',
     description:
-      'Stop an active VSmart-managed local project server by project name or port number.',
-    requiresConfirmation: false,
+      'Stop an active VSmart-managed local project server by project name or port number. Requires user confirmation.',
+    requiresConfirmation: true,
     desktopOnly: false,
     parameterNames: ['target'],
     schema: z.object({

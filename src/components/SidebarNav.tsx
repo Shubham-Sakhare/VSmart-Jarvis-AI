@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   BookOpen,
   Briefcase,
@@ -7,17 +7,13 @@ import {
   ClipboardCheck,
   Code2,
   Cpu,
-  FolderOpen,
-  FolderPlus,
   Globe,
   Home,
   Mail,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
-  Trash2,
   User,
-  X,
 } from 'lucide-react';
 import type { ActiveTab } from './TopNav.tsx';
 
@@ -122,61 +118,6 @@ export function SidebarNav({
   userDisplayName = null,
 }: SidebarNavProps) {
   const [collapsed, setCollapsed] = useState<boolean>(readInitialCollapsed);
-  const [folders, setFolders] = useState<Array<{ id: string; absPath: string; label: string }>>([]);
-  const [addingFolder, setAddingFolder] = useState(false);
-
-  // Load trusted folders on mount
-  useEffect(() => {
-    fetch('/api/workspace/folders')
-      .then((r) => r.json())
-      .then((d: { folders?: Array<{ id: string; absPath: string; label: string }> }) => {
-        if (Array.isArray(d.folders)) setFolders(d.folders);
-      })
-      .catch(() => {});
-  }, []);
-
-  const handleOpenFolder = useCallback(async () => {
-    setAddingFolder(true);
-    try {
-      const desktop = (window as unknown as { vsmartDesktop?: { pickFolder?: () => Promise<{ ok: boolean; folderPath?: string }> } }).vsmartDesktop;
-      let folderPath: string | undefined;
-
-      if (desktop?.pickFolder) {
-        // Electron — native folder picker
-        const result = await desktop.pickFolder();
-        if (!result.ok || !result.folderPath) return;
-        folderPath = result.folderPath;
-      } else {
-        // Web fallback — prompt
-        folderPath = window.prompt('Folder ka full path enter karein (e.g. C:\\Users\\DELL\\my-project):') ?? undefined;
-        if (!folderPath?.trim()) return;
-      }
-
-      const res = await fetch('/api/workspace/folders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ absPath: folderPath }),
-      });
-      const data = (await res.json()) as { ok?: boolean; folder?: { id: string; absPath: string; label: string }; error?: string };
-      if (data.ok && data.folder) {
-        setFolders((prev) => {
-          const exists = prev.some((f) => f.id === data.folder!.id);
-          return exists ? prev : [...prev, data.folder!];
-        });
-      } else if (data.error) {
-        window.alert(data.error);
-      }
-    } catch {
-      // Ignore
-    } finally {
-      setAddingFolder(false);
-    }
-  }, []);
-
-  const handleRemoveFolder = useCallback(async (id: string) => {
-    await fetch(`/api/workspace/folders/${id}`, { method: 'DELETE' });
-    setFolders((prev) => prev.filter((f) => f.id !== id));
-  }, []);
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
@@ -481,67 +422,6 @@ export function SidebarNav({
               </button>
             )}
           </div>
-        </div>
-
-        {/* Open Folder Section */}
-        <div className={collapsed ? 'w-full flex flex-col items-center pt-1' : 'w-full pt-2'}>
-          {!collapsed && (
-            <div className="flex items-center gap-2 px-1.5 mb-2">
-              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#4ade80] shrink-0" />
-              <h2 className="text-[9.5px] font-bold uppercase tracking-[0.16em] vsmart-text-muted/85 shrink-0">
-                Open Folders
-              </h2>
-              <span className="h-px flex-1 bg-gradient-to-r from-[var(--vsmart-line)] to-transparent" />
-            </div>
-          )}
-
-          {/* Trusted folder list */}
-          {!collapsed && folders.length > 0 && (
-            <div className="space-y-1 mb-1.5 w-full">
-              {folders.map((folder) => (
-                <div
-                  key={folder.id}
-                  className="flex items-center gap-2 px-2 py-1.5 rounded-xl bg-white/[0.03] border border-[var(--vsmart-line)] group"
-                >
-                  <FolderOpen className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-                  <span className="text-[11px] text-slate-200 truncate flex-1" title={folder.absPath}>
-                    {folder.label}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleRemoveFolder(folder.id)}
-                    className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-slate-500 hover:text-rose-400 transition cursor-pointer"
-                    aria-label={`Remove ${folder.label}`}
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Add folder button */}
-          <button
-            type="button"
-            onClick={() => void handleOpenFolder()}
-            disabled={addingFolder}
-            aria-label="Open project folder"
-            title="Open Project Folder"
-            className={`group flex items-center border bg-emerald-500/[0.06] hover:bg-emerald-500/[0.12] border-emerald-500/20 hover:border-emerald-400/50 text-slate-200 hover:text-white transition-all duration-150 cursor-pointer disabled:opacity-50 ${
-              collapsed
-                ? 'w-10 h-10 rounded-xl justify-center p-0'
-                : 'w-full gap-2.5 px-2.5 py-2 rounded-xl'
-            }`}
-          >
-            <span className="w-7 h-7 rounded-lg bg-emerald-500/14 border border-emerald-400/30 flex items-center justify-center shrink-0">
-              <FolderPlus className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
-            </span>
-            {!collapsed && (
-              <span className="text-[11px] font-semibold truncate flex-1 text-left">
-                {addingFolder ? 'Opening...' : 'Open Project Folder'}
-              </span>
-            )}
-          </button>
         </div>
       </div>
 
