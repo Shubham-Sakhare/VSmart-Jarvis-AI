@@ -34,6 +34,7 @@ import type { SystemAppItem } from './components/SystemAppsModal.tsx';
 import type { BuiltInHologramStyle } from './components/HologramAvatar.tsx';
 import { SidebarNav } from './components/SidebarNav.tsx';
 import { TopNav, type ActiveTab } from './components/TopNav.tsx';
+import { PanelErrorBoundary } from './components/PanelErrorBoundary.tsx';
 
 const AutomationView = lazy(() =>
   import('./components/AutomationView.tsx').then((m) => ({ default: m.AutomationView }))
@@ -97,86 +98,15 @@ import {
   type StoredCustomGlbMeta,
   type StoredCustomGlbRecord,
 } from './services/glbStorageService.ts';
-import {
-  applyUiTheme,
-  loadUiTheme,
-  saveUiTheme,
-  type VsmartUiTheme,
-} from './services/uiTheme.ts';
+import { INITIAL_SETTINGS, analyzeCodingBuildIntent } from './constants/appDefaults.ts';
+import { useLicenseStatus } from './hooks/useLicenseStatus.ts';
+import { useUiThemeState } from './hooks/useUiThemeState.ts';
 import { VoiceEngine } from './services/voiceEngine.ts';
 import { applyVoicePreset, VOICE_PRESETS } from './services/voicePresets.ts';
 
 const AppIconPickerModal = lazy(() =>
   import('./components/AppIconPickerModal.tsx').then((m) => ({ default: m.AppIconPickerModal }))
 );
-
-const INITIAL_SETTINGS: AppSettings = {
-  ai: {
-    provider: 'gemini',
-    geminiModel: 'gemini-4-hydrogen',
-    ollamaUrl: 'http://127.0.0.1:11434',
-    ollamaModel: 'llama3.1:8b',
-    whisperUrl: 'http://127.0.0.1:9000/asr',
-    thinkingDepth: 'low',
-  },
-  voice: {
-    voicePreset: 'standard',
-    language: 'hi-IN',
-    vadSensitivity: 0.03,
-    silenceTimeoutMs: 750,
-    highPassCutoffHz: 95,
-    noiseSuppression: true,
-    bargeInEnabled: true,
-    highAccuracyStt: true,
-    wakeWordEnabled: false,
-    wakeWordPhrase: 'hey vsmart',
-    privacyMuted: false,
-  },
-  tts: {
-    enabled: true,
-    engine: 'gemini',
-    voiceName: 'Kore',
-    speechRate: 1.0,
-    autoSpeak: true,
-  },
-  desktop: {
-    minimizeToTray: false,
-  },
-  assistant: {
-    name: 'JARVIS',
-    persona: 'executive_assistant',
-    tone: 'friendly',
-  },
-};
-
-function analyzeCodingBuildIntent(rawText: string): { isNewCodeBuild: boolean; wantsBrowser: boolean } {
-  const trimmed = rawText.trim();
-  const wantsBrowser =
-    /(?:browser|ब्राउज़र|bruser|brouser|chrome|edge).*(?:open|khol|chala|run|dikha|launch|खोल|ओपन|चला|दिखा)|(?:open|launch|run|show)\s*(?:it\s*|this\s*|the\s*|my\s*|project\s*)?(?:in|on)\s*(?:the\s*)?(?:browser|chrome|edge)/i.test(
-      trimmed
-    );
-
-  const isSimpleNonCodeCommand =
-    /^(?:create folder|make folder|folder banao|create reminder|add task|note down|take a note|prepare email|इस डॉक्यूमेंट|इस स्क्रीनशॉट|मेरे Gmail Inbox)/i.test(
-      trimmed
-    );
-  const mentionsCodingArtifact =
-    /\b(website|web\s*app|landing\s*page|portfolio|calculator|todo|to-do|dashboard|game|project|app|application|html|css|javascript|typescript|react|node|script|software|code|coding|frontend|backend|login\s*page|form)\b|वेबसाइट|प्रोजेक्ट|कैलकुलेटर|गेम|कोड|सॉफ्टवेयर|ऐप/i.test(
-      trimmed
-    );
-  const mentionsBuildVerb =
-    /\b(banao|banado|bana\s*do|banani|build|create|develop|make|generate|likho|likh\s*do|write|code\s*karo|taiyar\s*karo)\b|बनाओ|बना\s*दो|बनानी|लिखो|तैयार\s*करो/i.test(
-      trimmed
-    );
-  const isIdeaOnlyPrompt =
-    /(?:idea|आइडिया|explain|samjhao|समझाओ|what is|difference between)/i.test(trimmed) &&
-    !/\b(code|html|project|build|scaffold|browser|bruser)\b|कोड|प्रोजेक्ट|ब्राउज़र/i.test(trimmed);
-
-  return {
-    isNewCodeBuild: mentionsCodingArtifact && mentionsBuildVerb && !isIdeaOnlyPrompt && !isSimpleNonCodeCommand,
-    wantsBrowser,
-  };
-}
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('console');
@@ -227,16 +157,12 @@ export default function App() {
   const [analyzingScreen, setAnalyzingScreen] = useState(false);
 
   const [appsModalOpen, setAppsModalOpen] = useState(false);
-  const [uiTheme, setUiTheme] = useState<VsmartUiTheme>(() => loadUiTheme());
+  const { uiTheme, handleChangeUiTheme } = useUiThemeState();
   const [pinnedApps, setPinnedApps] = useState<SystemAppItem[]>(() => loadPinnedApps());
   const [customAppIcons, setCustomAppIcons] = useState<Record<string, CustomAppIconEntry>>(() =>
     loadCustomAppIcons()
   );
   const [iconPickerApp, setIconPickerApp] = useState<SystemAppItem | null>(null);
-
-  useEffect(() => {
-    applyUiTheme(uiTheme);
-  }, [uiTheme]);
 
   useEffect(() => {
     saveCustomAppIcons(customAppIcons);
@@ -252,12 +178,6 @@ export default function App() {
       delete next[appId];
       return next;
     });
-  }, []);
-
-  const handleChangeUiTheme = useCallback((nextTheme: VsmartUiTheme) => {
-    setUiTheme(nextTheme);
-    applyUiTheme(nextTheme);
-    saveUiTheme(nextTheme);
   }, []);
 
   const [builtInHologramStyle, setBuiltInHologramStyle] = useState<BuiltInHologramStyle>(() => {
@@ -530,48 +450,13 @@ export default function App() {
   const [gmailSigningIn, setGmailSigningIn] = useState<boolean>(false);
   const [gmailAuthError, setGmailAuthError] = useState<string | null>(null);
   const gmailAccessTokenRef = useRef<string | null>(null);
-  const [licenseStatus, setLicenseStatus] = useState<ClientLicenseStatus | null>(null);
-  const [previewLicenseGate, setPreviewLicenseGate] = useState(false);
-
-  const refreshLicenseStatus = useCallback(async (forceVerify = false) => {
-    try {
-      const electronWin = window as unknown as {
-        vsmartDesktop?: {
-          isElectron?: boolean;
-          getLicenseStatus?: (forceVerify?: boolean) => Promise<ClientLicenseStatus>;
-        };
-      };
-      if (electronWin.vsmartDesktop?.isElectron && electronWin.vsmartDesktop.getLicenseStatus) {
-        const statusData = await electronWin.vsmartDesktop.getLicenseStatus(forceVerify);
-        setLicenseStatus(statusData);
-        return;
-      }
-      const res = await fetch(forceVerify ? '/api/license/status?verify=1' : '/api/license/status');
-      if (res.ok) {
-        setLicenseStatus((await res.json()) as ClientLicenseStatus);
-      }
-    } catch {
-      // Ignore transient status fetch failure
-    }
-  }, []);
-
-  useEffect(() => {
-    const electronWin = window as unknown as {
-      vsmartDesktop?: {
-        isElectron?: boolean;
-        getLicenseStatus?: (forceVerify?: boolean) => Promise<ClientLicenseStatus>;
-      };
-    };
-    if (electronWin.vsmartDesktop?.isElectron && electronWin.vsmartDesktop.getLicenseStatus) {
-      // Instant local HMAC check on startup — avoids blocking UI behind hidden browser challenge
-      void refreshLicenseStatus(false);
-      // Silent background remote verification once UI is already interactive
-      const bgTimer = window.setTimeout(() => {
-        void refreshLicenseStatus(true);
-      }, 5000);
-      return () => window.clearTimeout(bgTimer);
-    }
-  }, [refreshLicenseStatus]);
+  const {
+    licenseStatus,
+    setLicenseStatus,
+    previewLicenseGate,
+    setPreviewLicenseGate,
+    refreshLicenseStatus,
+  } = useLicenseStatus();
 
   // First-run onboarding wizard inside installed Electron Desktop app once licensed
   useEffect(() => {
@@ -2452,104 +2337,116 @@ export default function App() {
 
       <Suspense fallback={<div className="flex-1 flex items-center justify-center text-xs text-slate-400">Loading view...</div>}>
         {activeTab === 'studio' && (
-          <CodeStudioView
-            initialProjectName={studioProjectName}
-            refreshTick={studioRefreshTick}
-            isAiStreaming={isStreaming}
-            voiceActive={voiceActive}
-            privacyMuted={settings.voice.privacyMuted}
-            status={status}
-            interimTranscript={interimTranscript}
-            latestAssistantReply={
-              [...messages].reverse().find((m) => m.role === 'assistant')?.content ?? ''
-            }
-            onToggleVoice={() => void handleToggleVoice()}
-            onCancelStreaming={handleInterrupt}
-            onProjectSelected={(name) => setStudioProjectName(name)}
-            onOpenInBrowser={(projName) => {
-              void openUrlSmart(`/api/projects/${encodeURIComponent(projName)}/preview`);
-            }}
-            onOpenInEditorChooser={(projName, hasHtml) => {
-              setEditorChooserState({
-                open: true,
-                mode: 'open_existing',
-                projectName: projName,
-                hasHtmlPreview: hasHtml,
-              });
-            }}
-            onAskAiToBuild={(prompt) => {
-              void sendCommand(prompt, undefined, { bypassEditorChooser: true });
-            }}
-          />
+          <PanelErrorBoundary panelName="Code Studio">
+            <CodeStudioView
+              initialProjectName={studioProjectName}
+              refreshTick={studioRefreshTick}
+              isAiStreaming={isStreaming}
+              voiceActive={voiceActive}
+              privacyMuted={settings.voice.privacyMuted}
+              status={status}
+              interimTranscript={interimTranscript}
+              latestAssistantReply={
+                [...messages].reverse().find((m) => m.role === 'assistant')?.content ?? ''
+              }
+              onToggleVoice={() => void handleToggleVoice()}
+              onCancelStreaming={handleInterrupt}
+              onProjectSelected={(name) => setStudioProjectName(name)}
+              onOpenInBrowser={(projName) => {
+                void openUrlSmart(`/api/projects/${encodeURIComponent(projName)}/preview`);
+              }}
+              onOpenInEditorChooser={(projName, hasHtml) => {
+                setEditorChooserState({
+                  open: true,
+                  mode: 'open_existing',
+                  projectName: projName,
+                  hasHtmlPreview: hasHtml,
+                });
+              }}
+              onAskAiToBuild={(prompt) => {
+                void sendCommand(prompt, undefined, { bypassEditorChooser: true });
+              }}
+            />
+          </PanelErrorBoundary>
         )}
 
         {activeTab === 'gmail' && (
-          <GmailView
-            user={gmailUser}
-            accessToken={gmailAccessToken}
-            needsAuth={needsGmailAuth}
-            isSigningIn={gmailSigningIn}
-            authError={gmailAuthError}
-            isAiStreaming={isStreaming}
-            onSignIn={handleGmailSignIn}
-            onSignOut={handleGmailSignOut}
-            onTokenExpired={handleGmailTokenExpired}
-            onAskAiWithEmailContext={(prompt) => {
-              setActiveTab('console');
-              void sendCommand(prompt);
-            }}
-          />
+          <PanelErrorBoundary panelName="Gmail View">
+            <GmailView
+              user={gmailUser}
+              accessToken={gmailAccessToken}
+              needsAuth={needsGmailAuth}
+              isSigningIn={gmailSigningIn}
+              authError={gmailAuthError}
+              isAiStreaming={isStreaming}
+              onSignIn={handleGmailSignIn}
+              onSignOut={handleGmailSignOut}
+              onTokenExpired={handleGmailTokenExpired}
+              onAskAiWithEmailContext={(prompt) => {
+                setActiveTab('console');
+                void sendCommand(prompt);
+              }}
+            />
+          </PanelErrorBoundary>
         )}
 
         {activeTab === 'automation' && (
-          <AutomationView
-            routines={routines}
-            onRefreshRoutines={() => void refreshBriefingAndRoutines()}
-            onRunRoutine={handleRunRoutine}
-            onSendCommand={(cmd) => void sendCommand(cmd)}
-          />
+          <PanelErrorBoundary panelName="Automation Console">
+            <AutomationView
+              routines={routines}
+              onRefreshRoutines={() => void refreshBriefingAndRoutines()}
+              onRunRoutine={handleRunRoutine}
+              onSendCommand={(cmd) => void sendCommand(cmd)}
+            />
+          </PanelErrorBoundary>
         )}
 
         {activeTab === 'memory' && (
-          <MemoryView memories={memories} onRefresh={refreshProductivityAndFiles} />
+          <PanelErrorBoundary panelName="Memory View">
+            <MemoryView memories={memories} onRefresh={refreshProductivityAndFiles} />
+          </PanelErrorBoundary>
         )}
 
         {activeTab === 'guide' && (
-          <UserGuideView
-            assistantName={settings.assistant?.name || 'VSmart'}
-            onSelectTab={setActiveTab}
-            onTryCommand={(cmd) => {
-              setActiveTab('console');
-              void sendCommand(cmd);
-            }}
-            onToggleVoice={() => void handleToggleVoice()}
-            onOpenOnboarding={() => setOnboardingOpen(true)}
-          />
+          <PanelErrorBoundary panelName="User Guide">
+            <UserGuideView
+              assistantName={settings.assistant?.name || 'VSmart'}
+              onSelectTab={setActiveTab}
+              onTryCommand={(cmd) => {
+                setActiveTab('console');
+                void sendCommand(cmd);
+              }}
+              onToggleVoice={() => void handleToggleVoice()}
+              onOpenOnboarding={() => setOnboardingOpen(true)}
+            />
+          </PanelErrorBoundary>
         )}
 
         {activeTab === 'settings' && (
-          <SettingsView
-            settings={settings}
-            onSaveSettings={handleSaveSettings}
-            licenseStatus={licenseStatus}
-            onRefreshLicenseStatus={() => refreshLicenseStatus(true)}
-            onOpenLicensePreview={() => setPreviewLicenseGate(true)}
-            onOpenOnboarding={() => setOnboardingOpen(true)}
-            uiTheme={uiTheme}
-            onChangeUiTheme={handleChangeUiTheme}
-            onTestTTS={(ttsOverride) => {
-              const assistantLabel = settings.assistant?.name || 'जार्विस';
-              const voiceId = ttsOverride.voiceName || 'KoreExpressive';
-              const isMale = ['Charon', 'Puck', 'Fenrir'].includes(voiceId);
-              const previewText =
-                voiceId === 'KoreExpressive'
-                  ? `हाहा, नमस्ते! मैं आपकी ${assistantLabel} हूँ। अब मैं आपकी बातें और फीलिंग्स दोनों अच्छे से समझ सकती हूँ—बताइए, आज क्या बात करें?`
-                  : isMale
-                    ? `नमस्ते बॉस! मैं आपका ${assistantLabel} तैयार हूँ। बोलिए, आज आपका कौन सा काम पूरा करूँ?`
-                    : `नमस्ते! मैं आपकी ${assistantLabel} तैयार हूँ। बताइए, आज आपका कौन सा काम पूरा करूँ?`;
-              ttsRef.current?.speakWithOverride(previewText, ttsOverride);
-            }}
-          />
+          <PanelErrorBoundary panelName="Settings">
+            <SettingsView
+              settings={settings}
+              onSaveSettings={handleSaveSettings}
+              licenseStatus={licenseStatus}
+              onRefreshLicenseStatus={() => refreshLicenseStatus(true)}
+              onOpenLicensePreview={() => setPreviewLicenseGate(true)}
+              onOpenOnboarding={() => setOnboardingOpen(true)}
+              uiTheme={uiTheme}
+              onChangeUiTheme={handleChangeUiTheme}
+              onTestTTS={(ttsOverride) => {
+                const assistantLabel = settings.assistant?.name || 'जार्विस';
+                const voiceId = ttsOverride.voiceName || 'KoreExpressive';
+                const isMale = ['Charon', 'Puck', 'Fenrir'].includes(voiceId);
+                const previewText =
+                  voiceId === 'KoreExpressive'
+                    ? `हाहा, नमस्ते! मैं आपकी ${assistantLabel} हूँ। अब मैं आपकी बातें और फीलिंग्स दोनों अच्छे से समझ सकती हूँ—बताइए, आज क्या बात करें?`
+                    : isMale
+                      ? `नमस्ते बॉस! मैं आपका ${assistantLabel} तैयार हूँ। बोलिए, आज आपका कौन सा काम पूरा करूँ?`
+                      : `नमस्ते! मैं आपकी ${assistantLabel} तैयार हूँ। बताइए, आज आपका कौन सा काम पूरा करूँ?`;
+                ttsRef.current?.speakWithOverride(previewText, ttsOverride);
+              }}
+            />
+          </PanelErrorBoundary>
         )}
       </Suspense>
 

@@ -48,6 +48,7 @@ import type {
 } from '../../shared/types.ts';
 import { HologramAvatar, type BuiltInHologramStyle } from './HologramAvatar.tsx';
 import { HoloWaveform } from './HoloWaveform.tsx';
+import { PanelErrorBoundary } from './PanelErrorBoundary.tsx';
 import type { StoredCustomGlbRecord } from '../services/glbStorageService.ts';
 import type { VsmartUiTheme } from '../services/uiTheme.ts';
 import {
@@ -745,20 +746,22 @@ export function ConversationStream({
               aria-hidden="true"
               className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(96%,456px)] aspect-square rounded-full border border-dashed border-[var(--vsmart-accent-3)]/18 opacity-70"
             />
-            <HologramAvatar
-              status={status}
-              audioRms={audioRms}
-              voiceActive={voiceActive}
-              privacyMuted={privacyMuted}
-              onClick={onToggleVoice}
-              builtInStyle={builtInHologramStyle}
-              activeCustomGlb={activeCustomGlb}
-              activeClipIndex={activeClipIndex}
-              onClipNamesChange={onClipNamesChange}
-              onDropGlbFile={onDropGlbFile}
-              uiTheme={uiTheme}
-              calmMode={calmMode}
-            />
+            <PanelErrorBoundary panelName="3D Hologram" compact>
+              <HologramAvatar
+                status={status}
+                audioRms={audioRms}
+                voiceActive={voiceActive}
+                privacyMuted={privacyMuted}
+                onClick={onToggleVoice}
+                builtInStyle={builtInHologramStyle}
+                activeCustomGlb={activeCustomGlb}
+                activeClipIndex={activeClipIndex}
+                onClipNamesChange={onClipNamesChange}
+                onDropGlbFile={onDropGlbFile}
+                uiTheme={uiTheme}
+                calmMode={calmMode}
+              />
+            </PanelErrorBoundary>
           </main>
 
           {/* RIGHT COLUMN: Just Say + System Info OR Live Chat Stream */}

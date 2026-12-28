@@ -34,3 +34,7 @@ jobs:
         run: |
           npm run build
           npm run build:electron
+
+      - name: Production Dependency Audit (Advisory)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high

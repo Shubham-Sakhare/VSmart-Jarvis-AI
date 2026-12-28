@@ -45,6 +45,9 @@ jobs:
           npm run build:electron
 
       - name: Package Windows Installer (.exe)
+        env:
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
         run: npx electron-builder --config electron-builder.json --win nsis --x64
 
       - name: Upload VSmart-AI-Setup.exe Artifact

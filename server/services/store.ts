@@ -276,13 +276,21 @@ export function ensureInitialized(): void {
   }
 }
 
+let storeCache: { mtimeMs: number; size: number; data: StoreSchema } | null = null;
+
 export function readStore(): StoreSchema {
   ensureInitialized();
   try {
+    const stat = fs.statSync(STORE_PATH);
+    if (storeCache && storeCache.mtimeMs === stat.mtimeMs && storeCache.size === stat.size) {
+      const cloned = structuredClone(storeCache.data);
+      cloned.pendingConfirmations = pruneExpiredPendingConfirmations(cloned.pendingConfirmations);
+      return cloned;
+    }
     const raw = fs.readFileSync(STORE_PATH, 'utf8');
     const parsed = JSON.parse(raw) as Partial<StoreSchema>;
     const defaults = createInitialStore();
-    return {
+    const hydrated: StoreSchema = {
       settings: {
         ai: { ...defaults.settings.ai, ...parsed.settings?.ai },
         voice: { ...defaults.settings.voice, ...parsed.settings?.voice },
@@ -301,6 +309,8 @@ export function readStore(): StoreSchema {
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
       pendingConfirmations: pruneExpiredPendingConfirmations(parsed.pendingConfirmations ?? {}),
     };
+    storeCache = { mtimeMs: stat.mtimeMs, size: stat.size, data: structuredClone(hydrated) };
+    return hydrated;
   } catch {
     const fallback = createInitialStore();
     writeStore(fallback);
@@ -346,7 +356,10 @@ export function writeStore(next: StoreSchema): void {
   try {
     fs.writeFileSync(tempPath, JSON.stringify(next, null, 2), 'utf8');
     fs.renameSync(tempPath, STORE_PATH);
+    const stat = fs.statSync(STORE_PATH);
+    storeCache = { mtimeMs: stat.mtimeMs, size: stat.size, data: structuredClone(next) };
   } catch (err) {
+    storeCache = null;
     try {
       if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
     } catch {

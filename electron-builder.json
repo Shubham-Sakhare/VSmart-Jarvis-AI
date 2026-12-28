@@ -23,7 +23,7 @@
         "arch": ["x64"]
       }
     ],
-    "icon": "public/assets/aistudio/favicon_b8874ef5.png",
+    "icon": "public/assets/vsmart-icon.ico",
     "artifactName": "VSmart-AI-Setup-${version}.exe"
   },
   "nsis": {
