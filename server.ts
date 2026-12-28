@@ -1,11 +1,20 @@
 import 'dotenv/config';
-import { randomUUID, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { ThinkingLevel } from '@google/genai';
 import { z } from 'zod';
-import type { AppSettings, ChatSession, RoutineItem, WorkspaceFileEntry } from './shared/types.ts';
+import type { AppSettings, WorkspaceFileEntry } from './shared/types.ts';
+import {
+  apiOriginGuardMiddleware,
+  createRateLimiter,
+  globalErrorHandler,
+  securityHeadersMiddleware,
+} from './server/middleware/security.ts';
+import { registerLicenseRoutes } from './server/routes/licenseRoutes.ts';
+import { registerMemoryAndProductivityRoutes } from './server/routes/memoryAndProductivityRoutes.ts';
+import { registerWorkspaceAndProjectRoutes } from './server/routes/projectsRoutes.ts';
+import { registerSystemRoutes } from './server/routes/systemRoutes.ts';
 import { getActiveTasksSnapshot, runOrchestrator } from './server/services/aiOrchestrator.ts';
 import {
   clearSessionContext,
@@ -13,71 +22,19 @@ import {
   getSessionContext,
   listProjectContexts,
   recordToolOutcomeInContext,
-  setPreferredApp,
   updateSessionContext,
 } from './server/services/contextManager.ts';
 import { getFullEnvironmentReport } from './server/services/environmentAnalyzer.ts';
 import { getGeminiClient, getGeminiTtsClient, isGeminiConfigured } from './server/services/geminiClient.ts';
-import {
-  activateCurrentDevice,
-  activateLicenseLocally,
-  deactivateCurrentDevice,
-  deactivateLicenseLocally,
-  getCurrentDeviceLicenseStatus,
-  issueLicenseRecord,
-  listIssuedLicenses,
-  maskLicenseKey,
-  revokeLicenseRecord,
-} from './server/services/licenseService.ts';
+import { getCurrentDeviceLicenseStatus } from './server/services/licenseService.ts';
 import { pcm24kMonoToWavBase64, streamNativeLiveAudio } from './server/services/liveAudioService.ts';
-import { deleteMemory, listMemories, saveMemory, updateMemory } from './server/services/memoryManager.ts';
+import { logger } from './server/services/logger.ts';
 import { detectOllamaStatus, getHardwareProfile } from './server/services/ollamaService.ts';
-import {
-  createProjectSnapshot,
-  diffSnapshotAgainstCurrent,
-  listProjectSnapshots,
-  restoreProjectSnapshot,
-} from './server/services/projectSnapshotService.ts';
-import {
-  deepAuditProject,
-  deleteProjectFile,
-  deleteProjectSafely,
-  exportProjectBundle,
-  exportProjectZip,
-  getPreviewMimeType,
-  listProjectFiles,
-  listProjects,
-  readProjectFile,
-  resolveProjectFilePath,
-  runProjectSafely,
-  sanitizeProjectName,
-  scaffoldProjectFiles,
-  searchCodebase,
-  writeProjectFile,
-} from './server/services/projectStudioService.ts';
-import { saveAndExtractUploadedDocument } from './server/services/documentParserService.ts';
-import {
-  captureNativeOsScreenshot,
-  listSavedScreenshots,
-  saveScreenshotDataUrl,
-} from './server/services/screenshotService.ts';
 import { ensureInitialized, readStore, resolveSandboxPath, WORKSPACE_ROOT, writeStore } from './server/services/store.ts';
-import {
-  discoverInstalledSystemApps,
-  launchDiscoveredSystemApp,
-} from './server/services/systemAppsService.ts';
-import {
-  getManagedServers,
-  stopLocalProjectServer,
-} from './server/services/systemDiagnosticsService.ts';
+import { getManagedServers } from './server/services/systemDiagnosticsService.ts';
 import { buildSystemBriefing } from './server/services/systemBriefing.ts';
-import {
-  analyzeDevEnvironment,
-  openProjectInDetectedEditor,
-} from './server/services/codeEditorService.ts';
 import { executeTool } from './server/services/toolExecutor.ts';
-import { getToolCatalog, getToolDefinition } from './server/services/toolRegistry.ts';
-import { checkForSoftwareUpdates } from './server/services/updateService.ts';
+import { getToolCatalog } from './server/services/toolRegistry.ts';
 
 const DEFAULT_PORT = 3000;
 
@@ -97,7 +54,21 @@ export interface StartedServerHandle {
 export async function startServer(options: StartServerOptions = {}): Promise<StartedServerHandle> {
   ensureInitialized();
   const app = express();
+  app.disable('x-powered-by');
+  app.use(securityHeadersMiddleware);
+  app.use(apiOriginGuardMiddleware);
   app.use(express.json({ limit: '25mb' }));
+
+  const aiRateLimiter = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 60,
+    keyPrefix: 'ai_stream',
+  });
+  const toolRateLimiter = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 120,
+    keyPrefix: 'tool_exec',
+  });
 
   // Health & runtime diagnostics
   app.get('/api/health', (_req, res) => {
@@ -204,7 +175,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
   });
 
   // Streaming AI Chat & Tool Orchestration (SSE)
-  app.post('/api/chat/stream', async (req, res) => {
+  app.post('/api/chat/stream', aiRateLimiter, async (req, res) => {
     const {
       message,
       history = [],
@@ -330,7 +301,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
   });
 
   // Direct Tool Execution (Automation Console)
-  app.post('/api/tools/execute', async (req, res) => {
+  app.post('/api/tools/execute', toolRateLimiter, async (req, res) => {
     const { toolName, args = {}, isElectronRuntime = false, sessionId } = req.body as {
       toolName?: string;
       args?: Record<string, unknown>;
@@ -1022,888 +993,14 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
     }
   });
 
-  // Persistent Memory CRUD
-  app.get('/api/memories', (_req, res) => {
-    res.json(listMemories());
-  });
-
-  app.post('/api/memories', (req, res) => {
-    const { category = 'instruction', key, value } = req.body as {
-      category?: 'profile' | 'preference' | 'project' | 'instruction' | 'app';
-      key?: string;
-      value?: string;
-    };
-    if (!key?.trim() || !value?.trim()) {
-      res.status(400).json({ error: 'Both key and value are required.' });
-      return;
-    }
-    const result = saveMemory({ category, key, value, approved: true });
-    res.json(result);
-  });
-
-  app.patch('/api/memories/:id', (req, res) => {
-    const updated = updateMemory(req.params.id, req.body);
-    if (!updated) {
-      res.status(404).json({ error: 'Memory not found.' });
-      return;
-    }
-    res.json(updated);
-  });
-
-  app.delete('/api/memories/:id', (req, res) => {
-    const deleted = deleteMemory(req.params.id);
-    if (!deleted) {
-      res.status(404).json({ error: 'Memory not found.' });
-      return;
-    }
-    res.json({ ok: true });
-  });
-
-  // Productivity: Reminders, Notes, Tasks
-  app.get('/api/productivity', (_req, res) => {
-    const store = readStore();
-    res.json({
-      reminders: store.reminders,
-      notes: store.notes,
-      tasks: store.tasks,
-    });
-  });
-
-  app.post('/api/reminders', (req, res) => {
-    const { title, dueAt } = req.body as { title?: string; dueAt?: string };
-    if (!title?.trim()) {
-      res.status(400).json({ error: 'Reminder title is required.' });
-      return;
-    }
-    const store = readStore();
-    const item = {
-      id: `rem_${randomUUID().slice(0, 8)}`,
-      title: title.trim(),
-      dueAt: dueAt || new Date(Date.now() + 86400000).toISOString(),
-      completed: false,
-      createdAt: new Date().toISOString(),
-    };
-    store.reminders.unshift(item);
-    writeStore(store);
-    res.json(item);
-  });
-
-  app.patch('/api/reminders/:id', (req, res) => {
-    const store = readStore();
-    const found = store.reminders.find((r) => r.id === req.params.id);
-    if (!found) {
-      res.status(404).json({ error: 'Reminder not found.' });
-      return;
-    }
-    if (typeof req.body.completed === 'boolean') found.completed = req.body.completed;
-    if (typeof req.body.title === 'string') found.title = req.body.title;
-    writeStore(store);
-    res.json(found);
-  });
-
-  app.delete('/api/reminders/:id', (req, res) => {
-    const store = readStore();
-    store.reminders = store.reminders.filter((r) => r.id !== req.params.id);
-    writeStore(store);
-    res.json({ ok: true });
-  });
-
-  app.patch('/api/tasks/:id', (req, res) => {
-    const store = readStore();
-    const found = store.tasks.find((t) => t.id === req.params.id);
-    if (!found) {
-      res.status(404).json({ error: 'Task not found.' });
-      return;
-    }
-    if (req.body.status) found.status = req.body.status;
-    writeStore(store);
-    res.json(found);
-  });
-
-  // Live JARVIS System Briefing & Telemetry
-  app.get('/api/system/briefing', (_req, res) => {
-    res.json(buildSystemBriefing());
-  });
-
-  // Real Installed System Apps Discovery & Server-Validated Launcher
-  const launchSystemAppSchema = z.object({
-    appId: z.string().trim().min(2).max(120),
-  });
-
-  app.get('/api/system/apps', (req, res) => {
-    const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
-    res.json(discoverInstalledSystemApps(forceRefresh));
-  });
-
-  app.post('/api/system/apps/launch', async (req, res) => {
-    const parsed = launchSystemAppSchema.safeParse(req.body ?? {});
-    if (!parsed.success) {
-      res.status(400).json({ ok: false, message: 'Valid appId is required.' });
-      return;
-    }
-    const result = await launchDiscoveredSystemApp(parsed.data.appId);
-    res.status(result.ok ? 200 : 400).json(result);
-  });
-
-  // PC Code Editor & Dev Environment Analyzer
-  app.get('/api/system/editors', (req, res) => {
-    const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
-    res.json(analyzeDevEnvironment(forceRefresh));
-  });
-
-  // Managed Local Servers (live list & stop)
-  app.get('/api/system/managed-servers', (_req, res) => {
-    res.json({ servers: getManagedServers() });
-  });
-
-  app.post('/api/system/managed-servers/stop', async (req, res) => {
-    const target = typeof req.body?.target === 'string' || typeof req.body?.target === 'number'
-      ? req.body.target
-      : '';
-    if (!String(target).trim()) {
-      res.status(400).json({ ok: false, message: 'Server project name or port is required.' });
-      return;
-    }
-    const result = await stopLocalProjectServer(target);
-    res.status(result.ok ? 200 : 404).json(result);
-  });
-
-  // Persist user's chosen app/software for a category (editor, browser, media, etc.)
-  const appPrefSchema = z.object({
-    sessionId: z.string().max(120).optional(),
-    category: z.string().min(2).max(40),
-    appId: z.string().min(1).max(80),
-    appName: z.string().min(1).max(80),
-    projectName: z.string().max(64).optional(),
-  });
-
-  app.post('/api/context/app-preference', (req, res) => {
-    const parsed = appPrefSchema.safeParse(req.body ?? {});
-    if (!parsed.success) {
-      res.status(400).json({ ok: false, message: 'Invalid app preference payload.' });
-      return;
-    }
-    const session = setPreferredApp(
-      parsed.data.sessionId,
-      parsed.data.category,
-      parsed.data.appId,
-      parsed.data.appName,
-      parsed.data.projectName
-    );
-    res.json({ ok: true, session });
-  });
-
-  // Screenshot Capture (Native OS Fallback) & Sandboxed Save
-  const saveScreenshotSchema = z.object({
-    dataUrl: z.string().min(32).max(15_000_000),
-  });
-
-  app.post('/api/system/screenshot/capture', async (_req, res) => {
-    const result = await captureNativeOsScreenshot();
-    if (!result.ok) {
-      res.status(422).json(result);
-      return;
-    }
-    res.json(result);
-  });
-
-  app.post('/api/system/screenshot/save', (req, res) => {
-    const parsed = saveScreenshotSchema.safeParse(req.body ?? {});
-    if (!parsed.success) {
-      res.status(400).json({ ok: false, error: 'Valid base64 screenshot dataUrl is required.' });
-      return;
-    }
-    const saved = saveScreenshotDataUrl(parsed.data.dataUrl);
-    if (!saved.ok) {
-      res.status(400).json(saved);
-      return;
-    }
-    res.status(201).json(saved);
-  });
-
-  app.get('/api/system/screenshots', (_req, res) => {
-    res.json({ screenshots: listSavedScreenshots() });
-  });
-
-  // Document & PDF Upload + Text Extraction for Chat/Voice Q&A
-  const extractDocumentSchema = z.object({
-    filename: z.string().trim().min(1).max(160),
-    contentBase64: z.string().min(4).max(12_000_000),
-  });
-
-  app.post('/api/documents/extract', async (req, res) => {
-    const parsed = extractDocumentSchema.safeParse(req.body ?? {});
-    if (!parsed.success) {
-      res.status(400).json({ ok: false, error: 'Valid filename and base64 file content are required.' });
-      return;
-    }
-    const result = await saveAndExtractUploadedDocument(parsed.data);
-    if (!result.ok) {
-      res.status(400).json(result);
-      return;
-    }
-    res.status(201).json(result);
-  });
-
-  // Desktop Auto-Updater & Version Status Check
-  app.get('/api/system/updates', async (_req, res) => {
-    const status = await checkForSoftwareUpdates();
-    res.json(status);
-  });
-
-  // JARVIS Routines / Multi-Action Macros CRUD + Execution
-  const createRoutineSchema = z.object({
-    name: z.string().trim().min(2).max(80),
-    description: z.string().trim().min(2).max(240),
-    triggerPhrases: z.array(z.string().trim().min(2).max(80)).min(1).max(8),
-    steps: z
-      .array(
-        z.object({
-          label: z.string().trim().min(2).max(120),
-          toolName: z.string().trim().min(1),
-          args: z.record(z.string(), z.unknown()).default({}),
-        })
-      )
-      .min(1)
-      .max(6),
-  });
-
-  app.get('/api/routines', (_req, res) => {
-    const store = readStore();
-    res.json(store.routines);
-  });
-
-  app.post('/api/routines', (req, res) => {
-    const parsed = createRoutineSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({
-        error: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
-      });
-      return;
-    }
-
-    for (const step of parsed.data.steps) {
-      if (step.toolName === 'run_routine' || !getToolDefinition(step.toolName)) {
-        res.status(400).json({ error: `Tool "${step.toolName}" is not allowed inside a routine.` });
-        return;
-      }
-    }
-
-    const store = readStore();
-    const item: RoutineItem = {
-      id: `routine_${randomUUID().slice(0, 8)}`,
-      name: parsed.data.name,
-      description: parsed.data.description,
-      triggerPhrases: parsed.data.triggerPhrases.map((p) => p.toLowerCase()),
-      steps: parsed.data.steps,
-      builtIn: false,
-      createdAt: new Date().toISOString(),
-    };
-    store.routines.unshift(item);
-    writeStore(store);
-    res.status(201).json(item);
-  });
-
-  app.delete('/api/routines/:id', (req, res) => {
-    const store = readStore();
-    const before = store.routines.length;
-    store.routines = store.routines.filter((r) => r.id !== req.params.id);
-    if (store.routines.length === before) {
-      res.status(404).json({ error: 'Routine not found.' });
-      return;
-    }
-    writeStore(store);
-    res.json({ ok: true });
-  });
-
-  app.post('/api/routines/:id/run', async (req, res) => {
-    const isElectronRuntime = Boolean((req.body as { isElectronRuntime?: boolean })?.isElectronRuntime);
-    const result = await executeTool({
-      toolName: 'run_routine',
-      rawArgs: { routineNameOrId: req.params.id },
-      isElectronRuntime,
-    });
-    res.json(result);
-  });
-
-  // Persistent Chat Sessions CRUD (Multi-session JARVIS continuity)
-  const saveSessionSchema = z.object({
-    title: z.string().trim().min(1).max(120).optional(),
-    messages: z.array(z.record(z.string(), z.unknown())).max(100),
-  });
-
-  app.get('/api/sessions', (_req, res) => {
-    const store = readStore();
-    res.json(store.sessions);
-  });
-
-  app.put('/api/sessions/:id', (req, res) => {
-    const sessionId = req.params.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
-    if (!sessionId) {
-      res.status(400).json({ error: 'Invalid session id.' });
-      return;
-    }
-    const parsed = saveSessionSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid session payload.' });
-      return;
-    }
-    const store = readStore();
-    const now = new Date().toISOString();
-    const existing = store.sessions.find((s) => s.id === sessionId);
-    const msgs = parsed.data.messages as unknown as ChatSession['messages'];
-    const inferredTitle =
-      parsed.data.title ||
-      msgs.find((m) => m.role === 'user')?.content?.slice(0, 56) ||
-      'JARVIS Session';
-
-    if (existing) {
-      existing.title = inferredTitle;
-      existing.messages = msgs;
-      existing.updatedAt = now;
-    } else {
-      store.sessions.unshift({
-        id: sessionId,
-        title: inferredTitle,
-        messages: msgs,
-        createdAt: now,
-        updatedAt: now,
-      });
-      store.sessions = store.sessions.slice(0, 20);
-    }
-    writeStore(store);
-    res.json({ ok: true, id: sessionId, title: inferredTitle, updatedAt: now });
-  });
-
-  app.delete('/api/sessions/:id', (req, res) => {
-    const store = readStore();
-    store.sessions = store.sessions.filter((s) => s.id !== req.params.id);
-    writeStore(store);
-    res.json({ ok: true });
-  });
-
-  // Workspace File Explorer & Upload
-  app.get('/api/workspace/files', (req, res) => {
-    const dir = typeof req.query.dir === 'string' ? req.query.dir : '.';
-    const resolved = resolveSandboxPath(dir);
-    if (!resolved.ok) {
-      res.status(400).json({ error: resolved.error });
-      return;
-    }
-    if (!fs.existsSync(resolved.absPath)) {
-      res.status(404).json({ error: 'Directory not found.' });
-      return;
-    }
-
-    const entries: WorkspaceFileEntry[] = fs
-      .readdirSync(resolved.absPath, { withFileTypes: true })
-      .map((entry) => {
-        const abs = path.join(resolved.absPath, entry.name);
-        const stat = fs.statSync(abs);
-        const rel = resolved.relPath === '.' ? entry.name : `${resolved.relPath}/${entry.name}`;
-        return {
-          name: entry.name,
-          path: rel,
-          type: entry.isDirectory() ? 'directory' : 'file',
-          sizeBytes: stat.size,
-          extension: entry.isFile() ? path.extname(entry.name).toLowerCase() : undefined,
-          modifiedAt: stat.mtime.toISOString(),
-        };
-      });
-
-    entries.sort((a, b) => {
-      if (a.type !== b.type) return a.type === 'directory' ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
-
-    res.json({ currentDir: resolved.relPath, entries });
-  });
-
-  app.post('/api/workspace/upload', (req, res) => {
-    const { filename, contentBase64, folder = 'Downloads' } = req.body as {
-      filename?: string;
-      contentBase64?: string;
-      folder?: string;
-    };
-
-    if (!filename || !contentBase64) {
-      res.status(400).json({ error: 'filename and contentBase64 are required.' });
-      return;
-    }
-
-    const safeName = path.basename(filename).replace(/[^a-zA-Z0-9._-]/g, '_');
-    const resolved = resolveSandboxPath(`${folder}/${safeName}`);
-    if (!resolved.ok) {
-      res.status(400).json({ error: resolved.error });
-      return;
-    }
-
-    fs.mkdirSync(path.dirname(resolved.absPath), { recursive: true });
-    const cleaned = contentBase64.includes(',') ? contentBase64.split(',')[1] : contentBase64;
-    const buffer = Buffer.from(cleaned, 'base64');
-    fs.writeFileSync(resolved.absPath, buffer);
-    res.json({ ok: true, path: resolved.relPath, sizeBytes: buffer.length });
-  });
-
-  // Coding Studio: Sandboxed Projects CRUD, Live Web Preview & Isolated Code Runner
-  const createProjectSchema = z.object({
-    name: z.string().trim().min(1).max(64),
-    template: z.enum(['web', 'node_ts', 'empty']).default('web'),
-  });
-
-  const writeProjectFileSchema = z.object({
-    path: z.string().trim().min(1).max(200),
-    content: z.string(),
-  });
-
-  const runProjectSchema = z.object({
-    mode: z.enum(['run', 'syntax_check', 'tests']).default('run'),
-    entryFile: z.string().trim().max(200).optional(),
-  });
-
-  const searchProjectSchema = z.object({
-    query: z.string().trim().min(1).max(120),
-    caseSensitive: z.boolean().default(false),
-  });
-
-  app.get('/api/projects', (_req, res) => {
-    res.json({ projects: listProjects() });
-  });
-
-  app.post('/api/projects', (req, res) => {
-    const parsed = createProjectSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Valid project name is required.' });
-      return;
-    }
-
-    const { name, template } = parsed.data;
-    const safeName = sanitizeProjectName(name);
-    if (!safeName) {
-      res.status(400).json({ error: 'Project name must contain letters or numbers.' });
-      return;
-    }
-    const starterFiles =
-      template === 'node_ts'
-        ? [
-            {
-              path: 'index.ts',
-              content: `const greeting = "Hello from ${safeName}!";\nconsole.log(greeting);\nconsole.log("Timestamp:", new Date().toISOString());\n`,
-            },
-            {
-              path: 'README.md',
-              content: `# ${safeName}\n\nCreated in VSmart Code Studio.\n`,
-            },
-          ]
-        : template === 'empty'
-          ? [
-              {
-                path: 'README.md',
-                content: `# ${safeName}\n\nCreated in VSmart Code Studio.\n`,
-              },
-            ]
-          : [
-              {
-                path: 'index.html',
-                content: `<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>${safeName}</title>\n  <link rel="stylesheet" href="styles.css" />\n</head>\n<body>\n  <main class="card">\n    <h1>${safeName}</h1>\n    <p>Built with VSmart AI Code Studio.</p>\n    <button id="actionBtn">Click Me</button>\n    <p id="statusText"></p>\n  </main>\n  <script src="app.js"></script>\n</body>\n</html>\n`,
-              },
-              {
-                path: 'styles.css',
-                content: `* { box-sizing: border-box; margin: 0; padding: 0; }\nbody { min-height: 100vh; display: grid; place-items: center; background: #070d24; color: #f8fafc; font-family: system-ui, sans-serif; }\n.card { padding: 2rem; border-radius: 1rem; background: #0f1c47; border: 1px solid rgba(56, 189, 248, 0.45); text-align: center; max-width: 420px; width: 90%; }\nh1 { margin-bottom: 0.75rem; color: #38bdf8; }\nbutton { margin-top: 1.25rem; padding: 0.65rem 1.4rem; border: none; border-radius: 999px; background: linear-gradient(90deg, #2563eb, #06b6d4); color: white; font-weight: 600; cursor: pointer; }\n#statusText { margin-top: 1rem; color: #7dd3fc; font-size: 0.9rem; }\n`,
-              },
-              {
-                path: 'app.js',
-                content: `let count = 0;\ndocument.getElementById('actionBtn')?.addEventListener('click', () => {\n  count += 1;\n  const el = document.getElementById('statusText');\n  if (el) el.textContent = \`Clicked \${count} time\${count === 1 ? '' : 's'}!\`;\n});\n`,
-              },
-            ];
-
-    const created = scaffoldProjectFiles({ projectName: safeName, files: starterFiles });
-    if (!created.ok) {
-      res.status(400).json({ error: created.error });
-      return;
-    }
-    res.status(201).json(created);
-  });
-
-  app.delete('/api/projects/:projectName', (req, res) => {
-    const deleted = deleteProjectSafely(req.params.projectName);
-    if (!deleted.ok) {
-      res.status(404).json({ error: deleted.error });
-      return;
-    }
-    res.json(deleted);
-  });
-
-  app.get('/api/projects/:projectName/files', (req, res) => {
-    const listed = listProjectFiles(req.params.projectName);
-    if (!listed.ok) {
-      res.status(404).json({ error: listed.error });
-      return;
-    }
-    res.json(listed);
-  });
-
-  app.get('/api/projects/:projectName/file', (req, res) => {
-    const filePath = typeof req.query.path === 'string' ? req.query.path : '';
-    const file = readProjectFile(req.params.projectName, filePath);
-    if (!file.ok) {
-      res.status(404).json({ error: file.error });
-      return;
-    }
-    res.json(file);
-  });
-
-  app.put('/api/projects/:projectName/file', (req, res) => {
-    const parsed = writeProjectFileSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Valid file path and content are required.' });
-      return;
-    }
-    createProjectSnapshot(req.params.projectName, `Manual edit: ${parsed.data.path}`);
-    const saved = writeProjectFile(req.params.projectName, parsed.data.path, parsed.data.content);
-    if (!saved.ok) {
-      res.status(400).json({ error: saved.error });
-      return;
-    }
-    res.json(saved);
-  });
-
-  app.delete('/api/projects/:projectName/file', (req, res) => {
-    const filePath = typeof req.query.path === 'string' ? req.query.path : '';
-    createProjectSnapshot(req.params.projectName, `Before deleting: ${filePath}`);
-    const deleted = deleteProjectFile(req.params.projectName, filePath);
-    if (!deleted.ok) {
-      res.status(400).json({ error: deleted.error });
-      return;
-    }
-    res.json(deleted);
-  });
-
-  const importProjectSchema = z.object({
-    projectName: z.string().trim().min(1).max(64),
-    files: z
-      .array(
-        z.object({
-          path: z.string().trim().min(1).max(200),
-          content: z.string(),
-        })
-      )
-      .min(1)
-      .max(25),
-  });
-
-  app.post('/api/projects/import', (req, res) => {
-    const parsed = importProjectSchema.safeParse(req.body ?? {});
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Provide projectName and 1 to 25 valid text/code files.' });
-      return;
-    }
-    const safeName = sanitizeProjectName(parsed.data.projectName);
-    if (!safeName) {
-      res.status(400).json({ error: 'Invalid project name.' });
-      return;
-    }
-    createProjectSnapshot(safeName, 'Before project import');
-    const imported = scaffoldProjectFiles({ projectName: safeName, files: parsed.data.files });
-    if (!imported.ok) {
-      res.status(400).json({ error: imported.error });
-      return;
-    }
-    res.status(201).json(imported);
-  });
-
-  app.get('/api/projects/:projectName/snapshots', (req, res) => {
-    res.json({ snapshots: listProjectSnapshots(req.params.projectName) });
-  });
-
-  app.get('/api/projects/:projectName/snapshots/:snapshotId/diff', (req, res) => {
-    const diff = diffSnapshotAgainstCurrent(req.params.projectName, req.params.snapshotId);
-    if (!diff.ok) {
-      res.status(404).json({ error: diff.error });
-      return;
-    }
-    res.json(diff);
-  });
-
-  app.post('/api/projects/:projectName/snapshots/:snapshotId/restore', (req, res) => {
-    const restored = restoreProjectSnapshot(req.params.projectName, req.params.snapshotId);
-    if (!restored.ok) {
-      res.status(400).json({ error: restored.error });
-      return;
-    }
-    res.json(restored);
-  });
-
-  app.post('/api/projects/:projectName/search', (req, res) => {
-    const parsed = searchProjectSchema.safeParse(req.body ?? {});
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Valid search query is required.' });
-      return;
-    }
-    const result = searchCodebase({
-      projectName: req.params.projectName,
-      query: parsed.data.query,
-      caseSensitive: parsed.data.caseSensitive,
-    });
-    if (!result.ok) {
-      res.status(404).json({ error: result.error });
-      return;
-    }
-    res.json(result);
-  });
-
-  app.post('/api/projects/:projectName/audit', async (req, res) => {
-    const audited = await deepAuditProject(req.params.projectName);
-    if (!audited.ok) {
-      res.status(404).json({ error: audited.error });
-      return;
-    }
-    res.json(audited.report);
-  });
-
-  app.get('/api/projects/:projectName/export', (req, res) => {
-    const rawFormat = typeof req.query.format === 'string' ? req.query.format.toLowerCase() : 'json';
-    if (rawFormat === 'zip') {
-      const zipped = exportProjectZip(req.params.projectName);
-      if (!zipped.ok) {
-        res.status(404).json({ error: zipped.error });
-        return;
-      }
-      const safeDownloadName = zipped.filename.replace(/[^a-zA-Z0-9._-]/g, '_');
-      res.setHeader('Content-Type', zipped.mimeType);
-      res.setHeader('Content-Disposition', `attachment; filename="${safeDownloadName}"`);
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('Content-Length', String(zipped.buffer.length));
-      res.send(zipped.buffer);
-      return;
-    }
-
-    const format = rawFormat === 'html' ? 'html' : 'json';
-    const exported = exportProjectBundle(req.params.projectName, format);
-    if (!exported.ok) {
-      res.status(404).json({ error: exported.error });
-      return;
-    }
-    const safeDownloadName = exported.filename.replace(/[^a-zA-Z0-9._-]/g, '_');
-    res.setHeader('Content-Type', exported.mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${safeDownloadName}"`);
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.send(exported.content);
-  });
-
-  app.post('/api/projects/:projectName/run', async (req, res) => {
-    const parsed = runProjectSchema.safeParse(req.body ?? {});
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid run options.' });
-      return;
-    }
-    const result = await runProjectSafely({
-      projectName: req.params.projectName,
-      mode: parsed.data.mode,
-      entryFile: parsed.data.entryFile,
-    });
-    res.json(result);
-  });
-
-  const openProjectEditorSchema = z.object({
-    editorId: z.string().trim().min(2).max(64),
-  });
-
-  app.post('/api/projects/:projectName/open-editor', async (req, res) => {
-    const parsed = openProjectEditorSchema.safeParse(req.body ?? {});
-    if (!parsed.success) {
-      res.status(400).json({ ok: false, message: 'Valid editorId is required.' });
-      return;
-    }
-    const result = await openProjectInDetectedEditor(req.params.projectName, parsed.data.editorId);
-    res.status(result.ok ? 200 : 400).json(result);
-  });
-
-  const PREVIEW_ERROR_BRIDGE_SCRIPT = `<script>(function(){function send(level,msg,source,line){try{window.parent&&window.parent!==window&&window.parent.postMessage({type:'vsmart_preview_error',level:String(level||'error'),message:String(msg||'').slice(0,500),source:String(source||'').slice(0,160),line:Number(line||0)},'*');}catch(_){}}window.addEventListener('error',function(e){send('error',e.message||'Runtime error',e.filename||'',e.lineno||0);});window.addEventListener('unhandledrejection',function(e){var r=e.reason;send('error',r&&r.message?r.message:String(r||'Unhandled promise rejection'),'',0);});var origErr=console.error;console.error=function(){try{var txt=Array.prototype.slice.call(arguments).map(function(a){return typeof a==='string'?a:(a&&a.message?a.message:JSON.stringify(a));}).join(' ');send('console_error',txt,'console',0);}catch(_){}return origErr.apply(console,arguments);};})();</script>`;
-
-  app.get(['/api/projects/:projectName/preview', '/api/projects/:projectName/preview/*'], (req, res) => {
-    const wildcard = (req.params as Record<string, string>)['0'] || 'index.html';
-    const assetPath = wildcard.replace(/^\/+/, '') || 'index.html';
-    const resolved = resolveProjectFilePath(req.params.projectName, assetPath);
-    if (!resolved.ok) {
-      res.status(400).send('Invalid preview path.');
-      return;
-    }
-    if (!fs.existsSync(resolved.absPath) || !fs.statSync(resolved.absPath).isFile()) {
-      res.status(404).send('Preview asset not found.');
-      return;
-    }
-    const mime = getPreviewMimeType(resolved.absPath);
-    res.setHeader('Content-Type', mime);
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Cache-Control', 'no-store');
-
-    // Inject lightweight runtime error catcher into HTML previews so Code Studio captures live JS errors
-    if (mime.startsWith('text/html')) {
-      const html = fs.readFileSync(resolved.absPath, 'utf8');
-      const injected = /<\/head>/i.test(html)
-        ? html.replace(/<\/head>/i, `${PREVIEW_ERROR_BRIDGE_SCRIPT}</head>`)
-        : `${PREVIEW_ERROR_BRIDGE_SCRIPT}${html}`;
-      res.send(injected);
-      return;
-    }
-    res.sendFile(resolved.absPath);
-  });
-
-  // =========================================================================
-  // COMMERCIAL LICENSING & 1-LAPTOP HARDWARE LOCK API
-  // =========================================================================
-  const activateLicenseSchema = z.object({
-    licenseKey: z.string().trim().min(10).max(40),
-    email: z.string().trim().email().max(160).optional(),
-    machineId: z.string().trim().min(6).max(80).optional(),
-    deviceName: z.string().trim().max(120).optional(),
-  });
-
-  const issueLicenseSchema = z.object({
-    customerEmail: z.string().trim().email().max(160),
-    customerName: z.string().trim().max(120).optional(),
-    plan: z.enum(['standard', 'pro', 'lifetime']).default('pro'),
-    validDays: z.number().int().min(1).max(3650).nullable().optional(),
-  });
-
-  function isLicenseAdminAuthorized(req: express.Request): boolean {
-    const configuredKey = process.env.VSMART_LICENSE_ADMIN_KEY?.trim();
-    if (configuredKey) {
-      const provided = String(req.headers['x-vsmart-admin-key'] ?? '');
-      const a = Buffer.from(provided, 'utf8');
-      const b = Buffer.from(configuredKey, 'utf8');
-      return a.length === b.length && timingSafeEqual(a, b);
-    }
-    // Fail closed in production; allow local testing in dev mode when no remote server is attached
-    return process.env.NODE_ENV !== 'production';
-  }
-
-  app.get('/api/license/status', async (req, res) => {
-    const forceVerify = req.query.verify === '1' || req.query.verify === 'true';
-    const status = await getCurrentDeviceLicenseStatus({ forceVerify });
-    res.json(status);
-  });
-
-  app.post('/api/license/activate', async (req, res) => {
-    const parsed = activateLicenseSchema.safeParse(req.body ?? {});
-    if (!parsed.success) {
-      res.status(400).json({
-        ok: false,
-        error: 'कृपया सही Email और License Key दर्ज करें (जैसे D94D-E66D-99D8-C74C)।',
-      });
-      return;
-    }
-
-    // If a remote client (another laptop) sends its own machineId directly to this server acting as a live license backend
-    if (parsed.data.machineId && parsed.data.deviceName && process.env.VSMART_LICENSE_SERVER_MODE === 'authority') {
-      const result = activateLicenseLocally({
-        licenseKey: parsed.data.licenseKey,
-        machineId: parsed.data.machineId,
-        deviceName: parsed.data.deviceName,
-      });
-      if (!result.ok) {
-        const httpStatus =
-          result.code === 'DEVICE_LIMIT_REACHED' ? 409 : result.code === 'NOT_FOUND' ? 404 : 400;
-        res.status(httpStatus).json(result);
-        return;
-      }
-      res.json({
-        ok: true,
-        token: result.token,
-        customerEmail: result.record.customerEmail,
-        customerName: result.record.customerName,
-        plan: result.record.plan,
-        activatedAt: result.record.activatedAt,
-        expiresAt: result.record.expiresAt,
-      });
-      return;
-    }
-
-    const activated = await activateCurrentDevice(parsed.data.licenseKey, {
-      email: parsed.data.email,
-    });
-    if (!activated.ok) {
-      res.status(activated.httpStatus).json({
-        ok: false,
-        code: activated.code,
-        error: activated.error,
-      });
-      return;
-    }
-    res.json({ ok: true, status: activated.status });
-  });
-
-  app.post('/api/license/verify', async (_req, res) => {
-    const status = await getCurrentDeviceLicenseStatus({ forceVerify: true });
-    res.json({ ok: status.activated, status });
-  });
-
-  app.post('/api/license/deactivate', async (_req, res) => {
-    const result = await deactivateCurrentDevice();
-    const status = await getCurrentDeviceLicenseStatus();
-    res.json({ ...result, status });
-  });
-
-  // Payment Webhook / Admin License Key Issuance (generates unique VSMART-XXXX-XXXX-XXXX key)
-  app.post('/api/license/issue', (req, res) => {
-    if (!isLicenseAdminAuthorized(req)) {
-      res.status(403).json({ error: 'Unauthorized license issuance request.' });
-      return;
-    }
-    const parsed = issueLicenseSchema.safeParse(req.body ?? {});
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Valid customerEmail is required.' });
-      return;
-    }
-    const record = issueLicenseRecord({
-      customerEmail: parsed.data.customerEmail,
-      customerName: parsed.data.customerName,
-      plan: parsed.data.plan,
-      validDays: parsed.data.validDays ?? (parsed.data.plan === 'lifetime' ? null : 365),
-    });
-    res.status(201).json({ ok: true, license: record });
-  });
-
-  app.get('/api/license/admin/list', (req, res) => {
-    if (!isLicenseAdminAuthorized(req)) {
-      res.status(403).json({ error: 'Unauthorized.' });
-      return;
-    }
-    const list = listIssuedLicenses().map((r) => ({
-      ...r,
-      maskedKey: maskLicenseKey(r.licenseKey),
-    }));
-    res.json({ licenses: list });
-  });
-
-  app.post('/api/license/admin/reset-device', (req, res) => {
-    if (!isLicenseAdminAuthorized(req)) {
-      res.status(403).json({ error: 'Unauthorized.' });
-      return;
-    }
-    const licenseKey = typeof req.body?.licenseKey === 'string' ? req.body.licenseKey : '';
-    const result = deactivateLicenseLocally({
-      licenseKey,
-      machineId: '',
-      forceAdminReset: true,
-    });
-    if (!result.ok) {
-      res.status(404).json(result);
-      return;
-    }
-    res.json(result);
-  });
-
-  app.post('/api/license/admin/revoke', (req, res) => {
-    if (!isLicenseAdminAuthorized(req)) {
-      res.status(403).json({ error: 'Unauthorized.' });
-      return;
-    }
-    const licenseKey = typeof req.body?.licenseKey === 'string' ? req.body.licenseKey : '';
-    const ok = revokeLicenseRecord(licenseKey);
-    res.status(ok ? 200 : 404).json({ ok });
-  });
+  // Modular API Route Groups
+  registerMemoryAndProductivityRoutes(app);
+  registerSystemRoutes(app);
+  registerWorkspaceAndProjectRoutes(app);
+  registerLicenseRoutes(app);
+
+  // Global Express Error Handler for /api/* routes (prevents stack trace leaks in production)
+  app.use('/api', globalErrorHandler);
 
   // Mount Static Production Build or Vite Dev Middleware
   const distDir = options.distDir?.trim()
@@ -1970,8 +1067,12 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
     });
   }
 
+  app.use(globalErrorHandler);
+
   const preferredPort = options.port ?? (Number(process.env.PORT) || DEFAULT_PORT);
-  const host = options.host ?? '0.0.0.0';
+  // Default to loopback (127.0.0.1) to prevent unauthenticated LAN exposure.
+  // Set HOST=0.0.0.0 explicitly if running inside a container or reverse proxy.
+  const host = options.host ?? (process.env.HOST?.trim() || '127.0.0.1');
 
   const listenOnPort = (portToTry: number) =>
     new Promise<import('node:http').Server>((resolve, reject) => {
@@ -2004,13 +1105,21 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
   const actualPort = typeof address === 'object' && address ? address.port : preferredPort;
   const displayHost = host === '0.0.0.0' ? 'localhost' : host;
   const url = `http://${displayHost}:${actualPort}`;
-  console.log(`VSmart AI server running on ${url}`);
+  logger.info('VSmart AI server started', { url, host, port: actualPort });
   return { server, port: actualPort, url };
 }
 
 if (process.env.VSMART_EMBEDDED_SERVER !== '1') {
+  process.on('unhandledRejection', (reason) => {
+    logger.error('Unhandled promise rejection in server process', { error: reason });
+  });
+  process.on('uncaughtException', (err) => {
+    logger.error('Uncaught exception in server process', { error: err });
+    process.exit(1);
+  });
+
   startServer().catch((err) => {
-    console.error('Failed to start VSmart AI server:', err);
+    logger.error('Failed to start VSmart AI server', { error: err });
     process.exit(1);
   });
 }

@@ -2,7 +2,10 @@
   "appId": "com.vsmart.ai.desktop",
   "productName": "VSmart AI",
   "copyright": "Copyright © 2026 VSmart AI",
-  "asar": false,
+  "asar": true,
+  "asarUnpack": [
+    "electron-dist/**/*"
+  ],
   "directories": {
     "output": "release"
   },

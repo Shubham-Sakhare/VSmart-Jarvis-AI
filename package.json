@@ -3,7 +3,7 @@
   "description": "VSmart AI Personal Desktop Voice Assistant & Autonomous Coding Studio",
   "author": "VTechEasy",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.2",
   "type": "module",
   "main": "electron-dist/main.cjs",
   "scripts": {
@@ -15,7 +15,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js electron-dist release",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/vsmart.test.ts"
+    "test": "tsx --test tests/vsmart.test.ts tests/security_and_improvements.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.3.0",
@@ -24,7 +24,7 @@
     "@vitejs/plugin-react": "^6.1.1",
     "cheerio": "^1.2.0",
     "dotenv": "^17.2.3",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.0",
     "express": "^4.21.2",
     "firebase": "^13.5.0",
     "lucide-react": "^0.546.0",

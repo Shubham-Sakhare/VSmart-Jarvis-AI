@@ -37,6 +37,14 @@ import {
   shouldHideToTrayOnClose,
 } from './trayManager.ts';
 import { focusDesktopWindow, typeTextVisiblyOnDesktop } from './visualAutomator.ts';
+import { logger } from '../server/services/logger.ts';
+
+process.on('unhandledRejection', (reason) => {
+  logger.error('Electron main process unhandledRejection', { error: reason });
+});
+process.on('uncaughtException', (err) => {
+  logger.error('Electron main process uncaughtException', { error: err });
+});
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;

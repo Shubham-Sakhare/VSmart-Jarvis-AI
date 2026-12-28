@@ -72,14 +72,53 @@ function extractBasicPdfText(buffer: Buffer): string {
   return matches.join(' ').trim();
 }
 
-function isPrivateOrLocalHostname(hostname: string): boolean {
-  const lower = hostname.toLowerCase();
-  if (lower === 'localhost' || lower === '127.0.0.1' || lower === '::1' || lower === '0.0.0.0') return true;
-  if (lower.startsWith('10.') || lower.startsWith('192.168.') || lower.startsWith('169.254.')) return true;
+export function isPrivateOrLocalHostname(hostname: string): boolean {
+  const lower = hostname.toLowerCase().replace(/^\[|\]$/g, '').trim();
+  if (!lower) return true;
+  if (
+    lower === 'localhost' ||
+    lower.endsWith('.localhost') ||
+    lower.endsWith('.local') ||
+    lower.endsWith('.internal') ||
+    lower === 'metadata.google.internal' ||
+    lower === '127.0.0.1' ||
+    lower === '::1' ||
+    lower === '0.0.0.0' ||
+    lower === '::'
+  ) {
+    return true;
+  }
+  // Block IPv6 private/ULA/link-local and IPv4-mapped loopback/private addresses
+  if (
+    lower.startsWith('fc') ||
+    lower.startsWith('fd') ||
+    lower.startsWith('fe80:') ||
+    lower.startsWith('::ffff:')
+  ) {
+    const mappedV4 = lower.startsWith('::ffff:') ? lower.slice(7) : '';
+    if (!mappedV4) return true;
+    return isPrivateOrLocalHostname(mappedV4);
+  }
+  // Block single-integer decimal (e.g. 2130706433) or hex (e.g. 0x7f000001) IP obfuscations
+  if (/^\d+$/.test(lower) || /^0x[0-9a-f]+$/i.test(lower)) {
+    return true;
+  }
+  // Block octal-style dotted IPv4 components (e.g. 0177.0.0.1)
+  if (/^0\d+\./.test(lower) || /\.0\d+/.test(lower)) {
+    return true;
+  }
+  if (lower.startsWith('10.') || lower.startsWith('127.') || lower.startsWith('192.168.') || lower.startsWith('169.254.') || lower.startsWith('0.')) {
+    return true;
+  }
   const match172 = /^172\.(\d+)\./.exec(lower);
   if (match172) {
     const second = Number(match172[1]);
     if (second >= 16 && second <= 31) return true;
+  }
+  const match100 = /^100\.(\d+)\./.exec(lower);
+  if (match100) {
+    const second = Number(match100[1]);
+    if (second >= 64 && second <= 127) return true;
   }
   return false;
 }
@@ -982,32 +1021,54 @@ export async function executeTool(params: {
       }
 
       case 'read_webpage': {
-        const url = new URL(String(args.url));
-        if (!['http:', 'https:'].includes(url.protocol)) {
-          return failResult(def.name, 'Only HTTP/HTTPS URLs are permitted.', startedAt);
-        }
-        if (isPrivateOrLocalHostname(url.hostname)) {
-          return failResult(def.name, 'Blocked: private or local network URLs cannot be fetched.', startedAt);
-        }
+        const MAX_REDIRECTS = 5;
+        const MAX_BODY_BYTES = 2 * 1024 * 1024;
+        let currentUrl = new URL(String(args.url));
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 8000);
         try {
-          const res = await fetch(url.toString(), {
-            signal: controller.signal,
-            headers: { 'User-Agent': 'VSmartAI-Reader/1.0' },
-          });
+          let res: Response | null = null;
+          for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+            if (!['http:', 'https:'].includes(currentUrl.protocol)) {
+              return failResult(def.name, 'Only HTTP/HTTPS URLs are permitted.', startedAt);
+            }
+            if (isPrivateOrLocalHostname(currentUrl.hostname)) {
+              return failResult(def.name, 'Blocked: private or local network URLs cannot be fetched.', startedAt);
+            }
+            res = await fetch(currentUrl.toString(), {
+              signal: controller.signal,
+              redirect: 'manual',
+              headers: { 'User-Agent': 'VSmartAI-Reader/1.0' },
+            });
+            if (res.status >= 300 && res.status < 400) {
+              const location = res.headers.get('location');
+              if (!location) {
+                return failResult(def.name, `Redirect response (HTTP ${res.status}) missing Location header.`, startedAt);
+              }
+              currentUrl = new URL(location, currentUrl);
+              continue;
+            }
+            break;
+          }
+          if (!res || (res.status >= 300 && res.status < 400)) {
+            return failResult(def.name, 'Blocked: too many redirects while fetching webpage.', startedAt);
+          }
           if (!res.ok) {
             return failResult(def.name, `Failed to fetch webpage (HTTP ${res.status}).`, startedAt);
           }
-          const html = await res.text();
+          const contentLength = Number(res.headers.get('content-length') || 0);
+          if (contentLength > MAX_BODY_BYTES) {
+            return failResult(def.name, 'Webpage exceeds the 2 MB safety limit.', startedAt);
+          }
+          const html = (await res.text()).slice(0, MAX_BODY_BYTES);
           const $ = cheerio.load(html);
           $('script, style, noscript, svg').remove();
           const title = $('title').text().trim();
           const bodyText = $('body').text().replace(/\s+/g, ' ').trim().slice(0, 9000);
           return okResult(
             def.name,
-            `Extracted readable text from "${title || url.hostname}".`,
-            { url: url.toString(), title, content: bodyText },
+            `Extracted readable text from "${title || currentUrl.hostname}".`,
+            { url: currentUrl.toString(), title, content: bodyText },
             startedAt
           );
         } finally {
