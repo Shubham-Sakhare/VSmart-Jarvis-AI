@@ -266,7 +266,7 @@ export function TopNav({
   };
 
   return (
-    <header className="vsmart-header-bg relative flex items-center justify-between gap-2.5 mx-2.5 sm:mx-3.5 mt-2 mb-0.5 px-3 sm:px-4 h-[52px] rounded-full backdrop-blur-xl shrink-0 z-30">
+    <header className="vsmart-header-bg relative flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 lg:gap-2.5 mx-2 sm:mx-3.5 mt-2 mb-0.5 px-3 sm:px-4 py-2 lg:py-0 min-h-[52px] lg:h-[52px] rounded-2xl lg:rounded-full backdrop-blur-xl shrink-0 z-30">
       {/* Subtle bottom hairline rail tucked inside curved capsule edges */}
       <div
         aria-hidden="true"
@@ -274,7 +274,7 @@ export function TopNav({
       />
 
       {/* Zone 1: Brand + Mobile Navigation (visible when no desktop sidebar or on smaller viewports) */}
-      <div className={`flex items-center gap-2.5 min-w-0 ${hasLeftSidebar ? 'lg:hidden' : ''}`}>
+      <div className={`flex items-center gap-2 lg:gap-2.5 min-w-0 max-w-full lg:max-w-none ${hasLeftSidebar ? 'lg:hidden' : ''}`}>
         <button
           type="button"
           onClick={() => onSelectTab('console')}
@@ -359,7 +359,7 @@ export function TopNav({
       </div>
 
       {/* Zone 3: Unified Command Control Dock */}
-      <div className="flex items-center gap-1.5 xl:gap-2 shrink-0">
+      <div className="flex flex-wrap lg:flex-nowrap items-center justify-end gap-1.5 xl:gap-2 max-w-full lg:max-w-none shrink-0 ml-auto lg:ml-0">
         {/* Segmented Control Cluster: 3D Model Dropdown + Theme Color Dropdown + Mini Bar */}
         <div className="flex items-center gap-0.5 p-1 rounded-full bg-[var(--vsmart-surface-soft)] border border-[var(--vsmart-line)] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_4px_16px_-8px_rgba(0,0,0,0.65)]">
           {/* Hologram Model & Uploaded .GLB Library Dropdown */}
@@ -415,7 +415,7 @@ export function TopNav({
                 <div
                   role="listbox"
                   aria-label="3D Hologram models"
-                  className="vsmart-popover absolute right-0 top-[calc(100%+10px)] w-64 rounded-2xl overflow-hidden z-50"
+                  className="vsmart-popover absolute right-0 top-[calc(100%+10px)] w-64 max-w-[calc(100vw-1rem)] rounded-2xl overflow-hidden z-50"
                 >
                   <div className="p-2">
                     <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
@@ -659,7 +659,7 @@ export function TopNav({
                 <div
                   role="listbox"
                   aria-label="Color themes"
-                  className="vsmart-popover absolute right-0 top-[calc(100%+10px)] w-72 rounded-2xl overflow-hidden z-50"
+                  className="vsmart-popover absolute right-0 top-[calc(100%+10px)] w-72 max-w-[calc(100vw-1rem)] rounded-2xl overflow-hidden z-50"
                 >
                   <div className="px-3 py-2 border-b border-[var(--vsmart-line)] flex items-center justify-between bg-white/[0.02]">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white">
@@ -799,7 +799,7 @@ export function TopNav({
               <div
                 role="menu"
                 aria-label="Microphone controls"
-                className="vsmart-popover absolute right-0 top-[calc(100%+10px)] w-64 rounded-2xl overflow-hidden z-50"
+                className="vsmart-popover absolute right-0 top-[calc(100%+10px)] w-64 max-w-[calc(100vw-1rem)] rounded-2xl overflow-hidden z-50"
               >
                 {/* Mic Controls Header */}
                 <div className="px-3 py-2 border-b border-[var(--vsmart-line)] bg-white/[0.025]">

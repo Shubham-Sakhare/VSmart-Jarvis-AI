@@ -2126,7 +2126,7 @@ export default function App() {
   );
 
   return (
-    <div className="h-screen flex flex-col vsmart-cosmic-bg text-slate-100 overflow-hidden">
+    <div className="h-[100dvh] lg:h-screen flex flex-col vsmart-cosmic-bg text-slate-100 overflow-hidden">
       <div className="flex-1 flex min-h-0 overflow-hidden">
       <SidebarNav
         activeTab={activeTab}

@@ -287,7 +287,7 @@ export function AppTaskbar({
         )}
 
         {/* 3-Zone Bottom Bar: Left Corner Open Apps Pod | Mathematically Centered Pinned Apps Dock | Right Spacer */}
-        <div className="relative grid grid-cols-[auto_1fr] sm:grid-cols-[1fr_auto_1fr] items-end gap-2.5 w-full">
+        <div className="relative grid grid-cols-[auto_1fr] sm:grid-cols-[1fr_auto_1fr] items-end gap-2 sm:gap-2.5 w-full pb-[env(safe-area-inset-bottom)] sm:pb-0">
           {/* LEFT CORNER: Clean Borderless Open Apps Launchpad Icon (independent hover state) */}
           <div className="flex items-end justify-start shrink-0 pb-1 pl-0.5">
             <div
@@ -327,11 +327,11 @@ export function AppTaskbar({
           </div>
 
           {/* EXACT CENTER: Floating macOS-Style Pinned Apps Dock (isolated wave hover state) */}
-          <div className="flex items-end justify-center min-w-0">
+          <div className="flex items-end justify-start sm:justify-center min-w-0">
             <nav
               aria-label="Pinned Apps Dock"
               onMouseLeave={() => setHoveredIndex(null)}
-              className="holo-mac-dock pointer-events-auto max-w-full flex items-end gap-2 px-3 py-1.5 rounded-[22px]"
+              className="holo-mac-dock pointer-events-auto max-w-full flex items-end gap-2 px-2.5 sm:px-3 py-1.5 rounded-[22px] overflow-x-auto sm:overflow-visible taskbar-scroll"
             >
               {/* Pinned System Apps Icons (Clean Icon-Only — Right-Click for Options) */}
               <div

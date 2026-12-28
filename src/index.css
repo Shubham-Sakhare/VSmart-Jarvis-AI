@@ -1234,3 +1234,57 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================================================
+   MOBILE-ONLY RESPONSIVE POLISH (< 768px)
+   Laptop/desktop layouts (>= 768px / lg:) are intentionally untouched.
+   ========================================================================= */
+@media (max-width: 767px) {
+  html,
+  body {
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .vsmart-header-bg {
+    margin-left: max(0.5rem, env(safe-area-inset-left));
+    margin-right: max(0.5rem, env(safe-area-inset-right));
+    margin-top: max(0.5rem, env(safe-area-inset-top));
+    border-radius: 1rem;
+  }
+
+  .vsmart-header-bg nav {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .vsmart-header-bg nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Keep horizontal docks/bars smoothly scrollable on touch screens */
+  .taskbar-scroll {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .taskbar-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Ensure modals fit comfortably within narrow mobile screens */
+  [role='dialog'] > div {
+    max-width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1.5rem);
+  }
+
+  /* Prevent iOS Safari auto-zoom when focusing text inputs */
+  input[type='text'],
+  input[type='email'],
+  input[type='password'],
+  input[type='search'],
+  input[type='url'],
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+

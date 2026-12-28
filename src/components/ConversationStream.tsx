@@ -733,7 +733,7 @@ export function ConversationStream({
           {/* CENTER HERO COLUMN: 100% Unobstructed Full-Height True 3D VSmart Jarvis Hologram */}
           <main
             data-testid="center-hologram-stage"
-            className="flex flex-col items-center justify-center min-w-0 min-h-0 relative order-1 lg:order-2"
+            className="flex flex-col items-center justify-center min-w-0 min-h-[260px] sm:min-h-[320px] lg:min-h-0 relative order-1 lg:order-2"
           >
             {/* Subtle non-interactive concentric orbital plinth ring anchoring center hologram */}
             <div
