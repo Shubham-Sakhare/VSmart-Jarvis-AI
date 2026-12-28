@@ -1,5 +1,5 @@
-import * as cheerio from 'cheerio';
 import { performQuotaSafeWebSearch } from '../webSearchService.ts';
+import { extractHtmlTitle, stripHtmlToText } from './htmlText.ts';
 import { isPrivateOrLocalHostname } from './networkGuard.ts';
 import { failResult, okResult, type ToolHandler } from './types.ts';
 
@@ -75,10 +75,8 @@ export const webToolHandlers: Record<string, ToolHandler> = {
         return failResult(toolName, 'Webpage exceeds the 2 MB safety limit.', startedAt);
       }
       const html = (await res.text()).slice(0, MAX_BODY_BYTES);
-      const $ = cheerio.load(html);
-      $('script, style, noscript, svg').remove();
-      const title = $('title').text().trim();
-      const bodyText = $('body').text().replace(/\s+/g, ' ').trim().slice(0, 9000);
+      const title = extractHtmlTitle(html);
+      const bodyText = stripHtmlToText(html, MAX_BODY_BYTES).slice(0, 9000);
       return okResult(
         toolName,
         `Extracted readable text from "${title || currentUrl.hostname}".`,

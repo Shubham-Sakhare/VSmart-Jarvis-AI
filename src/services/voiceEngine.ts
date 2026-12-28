@@ -293,7 +293,7 @@ export class VoiceEngine {
       this.pendingTranscript = '';
       this.latestInterim = '';
       this.callbacks.onInterimTranscript('');
-      this.callbacks.onAudioLevel(0, new Array(24).fill(0));
+      this.callbacks.onAudioLevel(0, Array.from({ length: 24 }, () => 0));
       if (this.active) {
         this.callbacks.onStateChange('standby');
       }

@@ -174,11 +174,11 @@ export function registerVoiceAndVisionRoutes(app: express.Express): void {
   type SpeechEmotion = 'funny' | 'empathetic' | 'excited' | 'warm';
 
   const FUNNY_EMOTION_RE =
-    /(हाहा+|हहा+|हीही+|हंसी|हँसी|मज़ाक|मजाक|फनी|जोक|चुटकुला|मुस्कुरा|\bhaha+\b|\bhehe+\b|\bhihi+\b|\blol\b|\bfunny\b|\bjoke\b|\bhilarious\b|[😂🤣😄😆😁😉])/i;
+    /(हाहा+|हहा+|हीही+|हंसी|हँसी|मज़ाक|मजाक|फनी|जोक|चुटकुला|मुस्कुरा|\bhaha+\b|\bhehe+\b|\bhihi+\b|\blol\b|\bfunny\b|\bjoke\b|\bhilarious\b|😂|🤣|😄|😆|😁|😉)/i;
   const EMPATHETIC_EMOTION_RE =
     /(उदास|थक|थकान|टेंशन|परेशान|दुख|चिंता|फिक्र|माफ़|माफ|सॉरी|अकेला|तनाव|आराम कर|हिम्मत|\bsad\b|\btired\b|\bstress|\bworried\b|\bsorry\b|\bupset\b|\blonely\b|\bexhausted\b)/i;
   const EXCITED_EMOTION_RE =
-    /(वाह|कमाल|शानदार|ज़बरदस्त|जबरदस्त|बधाई|मज़ा आ|सुपर|जीत गए|\bcongrats\b|\bawesome\b|\bamazing\b|\bfantastic\b|\bwoohoo\b|[🎉✨🥳])/i;
+    /(वाह|कमाल|शानदार|ज़बरदस्त|जबरदस्त|बधाई|मज़ा आ|सुपर|जीत गए|\bcongrats\b|\bawesome\b|\bamazing\b|\bfantastic\b|\bwoohoo\b|🎉|✨|🥳)/i;
 
   function detectSpeechEmotion(text: string): SpeechEmotion {
     if (FUNNY_EMOTION_RE.test(text)) return 'funny';

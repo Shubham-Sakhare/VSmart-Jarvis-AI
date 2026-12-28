@@ -329,7 +329,7 @@ export function updateSessionContext(
   if (patch.preferredAppCategory && patch.preferredAppId && patch.preferredAppName) {
     const normCat = patch.preferredAppCategory.trim().toLowerCase().slice(0, 40);
     session.preferredApps = {
-      ...(session.preferredApps ?? {}),
+      ...session.preferredApps,
       [normCat]: {
         appId: patch.preferredAppId.trim(),
         appName: patch.preferredAppName.trim(),

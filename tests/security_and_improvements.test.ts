@@ -303,3 +303,137 @@ test('UI Modules: analyzeCodingBuildIntent and PanelErrorBoundary render cleanly
   );
   assert.match(html, /Healthy child/);
 });
+
+test('Zero-dep htmlText: extracts title, readable text, RSS items, and DuckDuckGo results safely', async () => {
+  const {
+    extractHtmlTitle,
+    stripHtmlToText,
+    parseRssItems,
+    parseDuckDuckGoResults,
+  } = await import('../server/services/tools/htmlText.ts');
+
+  const sampleHtml = `<!doctype html><html><head><title>Hello &amp; Welcome</title><script>alert(1)</script><style>.a{color:red}</style></head><body><!-- comment --><h1>Main &quot;Heading&quot;</h1><p>Body &#x27;text&#x27; here</p></body></html>`;
+  assert.equal(extractHtmlTitle(sampleHtml), 'Hello & Welcome');
+  const text = stripHtmlToText(sampleHtml);
+  assert.match(text, /Main "Heading"/);
+  assert.match(text, /Body 'text' here/);
+  assert.equal(/alert\(1\)|color:red|comment/.test(text), false);
+
+  const sampleRss = `<rss><channel><item><title><![CDATA[Breaking &amp; News]]></title><link>https://example.com/news</link><source>Example</source><pubDate>Mon, 28 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>`;
+  const rss = parseRssItems(sampleRss, 5);
+  assert.equal(rss.length, 1);
+  assert.equal(rss[0].title, 'Breaking & News');
+  assert.equal(rss[0].link, 'https://example.com/news');
+  assert.equal(rss[0].source, 'Example');
+
+  const sampleDdg = `<div class="result"><a class="result__a" href="https://example.org/doc">Doc <b>Title</b></a><a class="result__snippet">Helpful &amp; short snippet.</a></div>`;
+  const ddg = parseDuckDuckGoResults(sampleDdg, 5);
+  assert.equal(ddg.length, 1);
+  assert.equal(ddg[0].title, 'Doc Title');
+  assert.equal(ddg[0].href, 'https://example.org/doc');
+  assert.equal(ddg[0].snippet, 'Helpful & short snippet.');
+});
+
+test('Modularization: fileToolHandlers CRUD and sandbox enforcement work end-to-end', async () => {
+  const { fileToolHandlers } = await import('../server/services/tools/fileTools.ts');
+
+  const mkdirRes = await fileToolHandlers.create_folder({
+    toolName: 'create_folder',
+    args: { folderPath: 'Documents/mod_test' },
+    startedAt: Date.now(),
+  });
+  assert.equal(mkdirRes.ok, true);
+
+  const writeRes = await fileToolHandlers.write_file({
+    toolName: 'write_file',
+    args: { filePath: 'Documents/mod_test/note.txt', content: 'Hello modular tools!' },
+    startedAt: Date.now(),
+  });
+  assert.equal(writeRes.ok, true);
+
+  const readRes = await fileToolHandlers.read_document({
+    toolName: 'read_document',
+    args: { filePath: 'Documents/mod_test/note.txt' },
+    startedAt: Date.now(),
+  });
+  assert.equal(readRes.ok, true);
+  assert.match(String(readRes.data?.content ?? ''), /Hello modular tools!/);
+
+  const travRes = await fileToolHandlers.write_file({
+    toolName: 'write_file',
+    args: { filePath: '../escape.txt', content: 'nope' },
+    startedAt: Date.now(),
+  });
+  assert.equal(travRes.ok, false);
+});
+
+test('Backup & Restore API: exports clean JSON without secrets and merge-imports new items', async () => {
+  const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), 'vsmart-dist-bak-'));
+  fs.writeFileSync(path.join(tmpDist, 'index.html'), '<!doctype html><html><body>OK</body></html>', 'utf8');
+  const prevNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  const handle = await startServer({ port: 0, host: '127.0.0.1', distDir: tmpDist });
+  try {
+    const expRes = await fetch(`${handle.url}/api/backup/export`);
+    assert.equal(expRes.status, 200);
+    const expJson = (await expRes.json()) as {
+      version: number;
+      data: Record<string, unknown>;
+    };
+    assert.equal(expJson.version, 1);
+    assert.equal('pendingConfirmations' in expJson.data, false);
+    assert.equal('licenseKey' in expJson.data, false);
+
+    const badRes = await fetch(`${handle.url}/api/backup/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nope: true }),
+    });
+    assert.equal(badRes.status, 400);
+
+    const impRes = await fetch(`${handle.url}/api/backup/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        version: 1,
+        mode: 'merge',
+        data: {
+          notes: [
+            {
+              id: 'note_backup_test_1',
+              title: 'Restored Note',
+              content: 'Backup content',
+              tags: ['backup'],
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            },
+          ],
+        },
+      }),
+    });
+    assert.equal(impRes.status, 200);
+    const impJson = (await impRes.json()) as { ok: boolean; counts: { notes: number } };
+    assert.equal(impJson.ok, true);
+    assert.equal(impJson.counts.notes, 1);
+
+    // Re-importing same ID should be deduplicated (0 newly added)
+    const dupRes = await fetch(`${handle.url}/api/backup/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        version: 1,
+        mode: 'merge',
+        data: {
+          notes: [{ id: 'note_backup_test_1', title: 'Restored Note', content: 'dup', tags: [] }],
+        },
+      }),
+    });
+    const dupJson = (await dupRes.json()) as { ok: boolean; counts: { notes: number } };
+    assert.equal(dupJson.ok, true);
+    assert.equal(dupJson.counts.notes, 0);
+  } finally {
+    process.env.NODE_ENV = prevNodeEnv;
+    await new Promise<void>((resolve) => handle.server.close(() => resolve()));
+    fs.rmSync(tmpDist, { recursive: true, force: true });
+  }
+});

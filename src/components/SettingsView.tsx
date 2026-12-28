@@ -20,6 +20,7 @@ import { STUDIO_VOICE_OPTIONS } from '../services/ttsEngine.ts';
 import { applyVoicePreset, detectMatchingPreset, VOICE_PRESETS } from '../services/voicePresets.ts';
 import { UI_THEME_OPTIONS, type VsmartUiTheme } from '../services/uiTheme.ts';
 import type { ClientLicenseStatus } from './LicenseGateModal.tsx';
+import { BackupRestoreSection } from './BackupRestoreSection.tsx';
 
 interface SoftwareUpdateStatusClient {
   currentVersion: string;
@@ -1009,6 +1010,8 @@ export function SettingsView({
             </div>
           )}
         </section>
+
+        <BackupRestoreSection />
       </form>
     </div>
   );

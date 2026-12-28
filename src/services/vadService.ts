@@ -76,7 +76,7 @@ export class VADService {
       this.speechRmsSamples = 0;
       this.speechPeakRms = 0;
       this.speechHadKeyboardOverlap = false;
-      this.callbacks.onAudioLevel?.(0, new Array(24).fill(0));
+      this.callbacks.onAudioLevel?.(0, Array.from({ length: 24 }, () => 0));
     }
   }
 
@@ -188,7 +188,7 @@ export class VADService {
       if (!this.analyser || !this.timeDomainBuf || !this.freqBuf) return;
 
       if (this.trackMuted) {
-        this.callbacks.onAudioLevel?.(0, new Array(24).fill(0));
+        this.callbacks.onAudioLevel?.(0, Array.from({ length: 24 }, () => 0));
         return;
       }
 
