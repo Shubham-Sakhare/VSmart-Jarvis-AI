@@ -22,11 +22,10 @@ Without code signing, Windows SmartScreen shows an "Unknown Publisher" warning.
   2. Add a `"publish"` provider block in `electron-builder.json` targeting your GitHub repo.
   3. Trigger `autoUpdater.checkForUpdatesAndNotify()` inside `electron/main.ts` after window ready.
 
-## 4. License Server Hosting Migration
-- For fastest and most reliable device activation (eliminating hidden Chromium cookie challenges required by free shared hosting):
-  1. Host the license activation/verify REST endpoints on a standard HTTPS API host (Cloudflare Workers, Render, Railway, or VPS).
-  2. Set `VSMART_LICENSE_SERVER_URL` to the new HTTPS endpoint in release builds.
-  3. Store HMAC signing secrets strictly server-side — never commit signing keys to git.
+## 4. License Server Configuration
+- Packaged Windows builds continue using the existing VTechEasy WordPress backend (`https://vtecheasy.great-site.net/backend`) by default.
+- Override `VSMART_LICENSE_SERVER_URL` or `VSMART_BUY_URL` at build time only if you ever change your website domain.
+- Store HMAC signing secrets strictly server-side — never commit signing keys to git.
 
 ## 5. Security & Rotation
 - If any older `.license_signing_key` was ever committed before `.gitignore` hardening, rotate it immediately and purge historical commits using `git-filter-repo` or BFG.

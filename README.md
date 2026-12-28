@@ -83,5 +83,5 @@ See [`.env.example`](.env.example) for the complete list:
 ## Security & Migration Notes
 
 - **Runtime data is never committed**: `server/data/` (including `.license_signing_key`, `licenses.json`, `vsmart_store.json`) is gitignored. If an older signing key was ever pushed to a public remote, rotate it immediately and purge it from git history.
-- **License backend hosting**: For fastest and most reliable activation without browser-challenge workarounds, host the license REST API on a standard HTTPS API host (e.g., Cloudflare Workers, Render, Railway, or VPS) rather than shared hosting with JS anti-bot gates.
-- **Windows installer icon**: Consider providing a multi-resolution `.ico` file in `electron-builder.json` for crisp desktop/taskbar icon rendering.
+- **License backend**: Connects to the configured VTechEasy backend (`VSMART_LICENSE_SERVER_URL`, defaulting to `https://vtecheasy.great-site.net/backend` in packaged Windows builds).
+- **Windows installer icon**: Bundled multi-resolution icon at `public/assets/vsmart-icon.ico` (16×16 through 256×256).
