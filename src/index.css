@@ -1244,6 +1244,15 @@
   body {
     overflow-x: clip;
     -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: contain;
+  }
+
+  /* Remove 300ms tap delay on mobile buttons & links */
+  button,
+  a,
+  select,
+  input {
+    touch-action: manipulation;
   }
 
   .vsmart-header-bg {
@@ -1271,8 +1280,13 @@
   }
 
   /* Ensure modals fit comfortably within narrow mobile screens */
+  [role='dialog'] {
+    padding: 0.75rem;
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
   [role='dialog'] > div {
-    max-width: calc(100vw - 1rem);
+    max-width: calc(100vw - 1.5rem);
     max-height: calc(100dvh - 1.5rem);
   }
 

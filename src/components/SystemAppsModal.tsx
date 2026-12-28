@@ -254,7 +254,7 @@ export function SystemAppsModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Theme-Aware Neon Glossy Header */}
-        <div className="vsmart-header-bg flex items-center justify-between gap-4 px-6 py-4 border-b border-[var(--vsmart-line)]">
+        <div className="vsmart-header-bg flex items-center justify-between gap-3 sm:gap-4 px-4 sm:px-6 py-3 sm:py-4 border-b border-[var(--vsmart-line)]">
           <div className="flex items-center gap-3 min-w-0">
             <div className="holo-gloss-btn vsmart-btn-primary w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
               <Laptop className="w-5 h-5 text-white" aria-hidden="true" />
@@ -360,7 +360,7 @@ export function SystemAppsModal({
         )}
 
         {/* Apps Grid */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {loading ? (
             <div className="py-16 flex flex-col items-center justify-center vsmart-text-accent gap-3">
               <Loader2 className="w-7 h-7 animate-spin" />

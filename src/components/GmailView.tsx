@@ -335,7 +335,7 @@ export function GmailView({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden px-4 sm:px-6 py-3.5 gap-3 relative">
+    <div className="flex-1 min-h-0 flex flex-col overflow-y-auto lg:overflow-hidden px-3 sm:px-6 py-3 lg:py-3.5 gap-3 relative">
       {/* Top Connected Gmail Bar */}
       <div className="rounded-2xl holo-neon-card p-3 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -359,7 +359,7 @@ export function GmailView({
           </div>
         </div>
 
-        <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 flex-1 min-w-[200px] max-w-md">
+        <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 w-full sm:w-auto sm:flex-1 min-w-0 sm:min-w-[200px] max-w-md">
           <div className="vsmart-input flex-1 flex items-center gap-2 rounded-xl px-3 py-1.5">
             <Search className="w-3.5 h-3.5 text-[var(--vsmart-accent)] shrink-0" aria-hidden="true" />
             <input
@@ -447,9 +447,9 @@ export function GmailView({
       )}
 
       {/* 2-Pane Inbox & Email Reader / Composer */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] gap-3 overflow-hidden">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] gap-3 overflow-visible lg:overflow-hidden">
         {/* Left: Inbox Message List */}
-        <aside className="rounded-2xl holo-neon-card flex flex-col min-h-0 overflow-hidden">
+        <aside className="rounded-2xl holo-neon-card flex flex-col min-h-[260px] lg:min-h-0 overflow-hidden">
           <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[var(--vsmart-line)] shrink-0">
             <div className="flex items-center gap-2 text-xs font-bold text-white">
               <Inbox className="w-4 h-4 text-[var(--vsmart-accent)]" aria-hidden="true" />
@@ -516,7 +516,7 @@ export function GmailView({
         </aside>
 
         {/* Right: Email Reader or Composer */}
-        <section className="rounded-2xl holo-neon-card flex flex-col min-h-0 overflow-hidden">
+        <section className="rounded-2xl holo-neon-card flex flex-col min-h-[340px] lg:min-h-0 overflow-hidden">
           {mode === 'compose' ? (
             <div className="flex-1 flex flex-col min-h-0">
               <div className="flex items-center justify-between px-4 py-2.5 border-b border-[var(--vsmart-line)] shrink-0">

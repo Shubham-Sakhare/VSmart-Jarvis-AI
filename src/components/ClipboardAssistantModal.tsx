@@ -165,7 +165,7 @@ export function ClipboardAssistantModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {statusNote && (
             <div className="px-3.5 py-2 rounded-xl bg-[var(--vsmart-accent)]/12 border border-[var(--vsmart-border)]/50 text-xs vsmart-text-accent">
               {statusNote}

@@ -836,14 +836,14 @@ export function SettingsView({
                 value={licenseEmailInput}
                 onChange={(e) => setLicenseEmailInput(e.target.value)}
                 placeholder="VTechEasy Email (e.g. you@gmail.com)"
-                className="vsmart-input flex-1 min-w-[190px] px-3 py-2 text-xs rounded-xl"
+                className="vsmart-input w-full sm:w-auto sm:flex-1 min-w-0 sm:min-w-[190px] px-3 py-2 text-xs rounded-xl"
               />
               <input
                 type="text"
                 value={licenseKeyInput}
                 onChange={(e) => setLicenseKeyInput(e.target.value.toUpperCase())}
                 placeholder="D94D-E66D-99D8-C74C"
-                className="vsmart-input flex-1 min-w-[200px] px-3 py-2 text-xs font-mono uppercase rounded-xl"
+                className="vsmart-input w-full sm:w-auto sm:flex-1 min-w-0 sm:min-w-[200px] px-3 py-2 text-xs font-mono uppercase rounded-xl"
               />
               <button
                 type="button"
@@ -884,7 +884,7 @@ export function SettingsView({
                   value={demoCustomerEmail}
                   onChange={(e) => setDemoCustomerEmail(e.target.value)}
                   placeholder="buyer@example.com"
-                  className="vsmart-input flex-1 min-w-[190px] px-3 py-2 text-xs rounded-xl"
+                  className="vsmart-input w-full sm:w-auto sm:flex-1 min-w-0 sm:min-w-[190px] px-3 py-2 text-xs rounded-xl"
                 />
                 <select
                   value={demoPlan}

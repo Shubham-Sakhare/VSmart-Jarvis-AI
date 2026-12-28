@@ -1400,7 +1400,7 @@ export function ConversationStream({
             className={`vsmart-command-deck px-2 py-1.5 flex flex-col gap-1.5 backdrop-blur-xl overflow-hidden ${
               showPersonalize || attachedScreenImage || attachedDocument
                 ? 'rounded-[22px] p-2.5'
-                : 'rounded-full'
+                : 'rounded-2xl sm:rounded-full'
             } ${
               isDraggingFile ? 'ring-2 ring-[var(--vsmart-accent)] shadow-[0_0_36px_var(--vsmart-shadow-a)]' : ''
             }`}
@@ -1643,7 +1643,7 @@ export function ConversationStream({
             {/* Slim Single-Row Floating Type & Mic Command Capsule */}
             <form
               onSubmit={handleSubmit}
-              className="relative z-10 flex items-center gap-2 rounded-full px-1 py-0.5"
+              className="relative z-10 flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 rounded-2xl sm:rounded-full px-1 py-0.5"
             >
               {/* Compact Dual-Ring Plasma Mic Core */}
               <button
@@ -1731,7 +1731,7 @@ export function ConversationStream({
               />
 
               {/* Compact Frosted Utility Icon Cluster */}
-              <div className="vsmart-command-segment flex items-center gap-0.5 rounded-full p-0.5 shrink-0">
+              <div className="vsmart-command-segment order-3 sm:order-none w-full sm:w-auto flex items-center justify-around sm:justify-start gap-0.5 rounded-full p-0.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowPersonalize((v) => !v)}
@@ -1795,7 +1795,7 @@ export function ConversationStream({
                 <button
                   type="button"
                   onClick={onCancelStreaming}
-                  className="holo-gloss-btn h-9 sm:h-10 px-4 text-xs font-semibold rounded-full bg-gradient-to-r from-rose-500/90 to-red-600/90 text-white border border-rose-200/55 hover:brightness-110 transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-[0_0_20px_-6px_rgba(244,63,94,0.85)]"
+                  className="holo-gloss-btn h-9 sm:h-10 px-3 sm:px-4 text-xs font-semibold rounded-full bg-gradient-to-r from-rose-500/90 to-red-600/90 text-white border border-rose-200/55 hover:brightness-110 transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-[0_0_20px_-6px_rgba(244,63,94,0.85)]"
                 >
                   रोकें
                 </button>
@@ -1804,7 +1804,7 @@ export function ConversationStream({
                   type="submit"
                   disabled={!draft.trim() && !attachedDocument}
                   aria-label="Send message"
-                  className="holo-gloss-btn vsmart-btn-primary h-9 sm:h-10 px-4 rounded-full flex items-center justify-center gap-1.5 text-xs font-semibold text-white disabled:opacity-35 disabled:cursor-not-allowed transition-all shrink-0 cursor-pointer shadow-[0_0_20px_-6px_var(--vsmart-shadow-a)]"
+                  className="holo-gloss-btn vsmart-btn-primary h-9 sm:h-10 px-3 sm:px-4 rounded-full flex items-center justify-center gap-1.5 text-xs font-semibold text-white disabled:opacity-35 disabled:cursor-not-allowed transition-all shrink-0 cursor-pointer shadow-[0_0_20px_-6px_var(--vsmart-shadow-a)]"
                 >
                   <span className="hidden sm:inline tracking-[0.01em]">Send</span>
                   <Send className="w-3.5 h-3.5" aria-hidden="true" />
