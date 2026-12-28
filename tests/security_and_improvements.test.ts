@@ -215,3 +215,91 @@ test('Server integration: security headers, CSRF origin guard, and modular route
     fs.rmSync(tmpDist, { recursive: true, force: true });
   }
 });
+
+test('Modularization: store mtime cache returns clones and invalidates on external disk edits', () => {
+  const storePath = path.join(tmpUserDataDir, 'server', 'data', 'vsmart_store.json');
+  const first = readStore();
+  first.notes.push({
+    id: 'mutated_only_in_memory',
+    title: 'Should not leak',
+    content: 'temp',
+    tags: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
+  const second = readStore();
+  assert.equal(
+    second.notes.some((n) => n.id === 'mutated_only_in_memory'),
+    false,
+    'readStore must return isolated clones'
+  );
+
+  // Simulate an external edit changing size & content on disk
+  const raw = JSON.parse(fs.readFileSync(storePath, 'utf8')) as { notes: Array<Record<string, unknown>> };
+  raw.notes.unshift({
+    id: 'external_disk_note',
+    title: 'External Edit',
+    content: 'Updated outside cache',
+    tags: ['ext'],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
+  fs.writeFileSync(storePath, JSON.stringify(raw, null, 2), 'utf8');
+  const third = readStore();
+  assert.equal(
+    third.notes.some((n) => n.id === 'external_disk_note'),
+    true,
+    'readStore cache must invalidate on external disk change'
+  );
+});
+
+test('Modularization: productivityToolHandlers, webToolHandlers SSRF guard, and confirmationMeta work directly', async () => {
+  const { productivityToolHandlers } = await import('../server/services/tools/productivityTools.ts');
+  const { webToolHandlers } = await import('../server/services/tools/webTools.ts');
+  const { buildConfirmationMeta } = await import('../server/services/tools/confirmationMeta.ts');
+
+  const remRes = await productivityToolHandlers.create_reminder({
+    toolName: 'create_reminder',
+    args: { title: 'Test Reminder', dueAt: new Date(Date.now() + 3600_000).toISOString() },
+    startedAt: Date.now(),
+  });
+  assert.equal(remRes.ok, true);
+
+  const listRes = await productivityToolHandlers.list_reminders({
+    toolName: 'list_reminders',
+    args: { includeCompleted: false },
+    startedAt: Date.now(),
+  });
+  assert.equal(listRes.ok, true);
+  assert.ok(Array.isArray(listRes.data?.reminders));
+
+  const ssrfRes = await webToolHandlers.read_webpage({
+    toolName: 'read_webpage',
+    args: { url: 'http://169.254.169.254/latest/meta-data/' },
+    startedAt: Date.now(),
+  });
+  assert.equal(ssrfRes.ok, false);
+  assert.match(ssrfRes.summary, /Blocked/i);
+
+  const meta = buildConfirmationMeta('delete_file', { filePath: 'Downloads/temp.txt' });
+  assert.match(meta.impact, /Downloads\/temp\.txt/);
+});
+
+test('UI Modules: analyzeCodingBuildIntent and PanelErrorBoundary render cleanly', async () => {
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { analyzeCodingBuildIntent } = await import('../src/constants/appDefaults.ts');
+  const { PanelErrorBoundary } = await import('../src/components/PanelErrorBoundary.tsx');
+
+  assert.equal(analyzeCodingBuildIntent('Ek calculator website banao').isNewCodeBuild, true);
+  assert.equal(analyzeCodingBuildIntent('create reminder buy milk').isNewCodeBuild, false);
+  assert.equal(analyzeCodingBuildIntent('open it in browser').wantsBrowser, true);
+
+  const html = renderToStaticMarkup(
+    createElement(PanelErrorBoundary, {
+      panelName: 'Test Panel',
+      children: createElement('div', null, 'Healthy child'),
+    })
+  );
+  assert.match(html, /Healthy child/);
+});

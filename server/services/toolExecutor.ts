@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import * as cheerio from 'cheerio';
 import { transform as esbuildTransform } from 'esbuild';
 import type { AppChoiceOption, PendingConfirmation, ToolExecutionResult } from '../../shared/types.ts';
 import {
@@ -13,16 +12,13 @@ import {
   streamWriteFileVisibly,
 } from './codeEditorService.ts';
 import {
-  getProjectContext,
   getSessionContext,
   resolvePreferredApp,
   setPreferredApp,
   updateSessionContext,
 } from './contextManager.ts';
-import { filterEnvironmentReport } from './environmentAnalyzer.ts';
 import { diagnoseToolFailure } from './errorDiagnostics.ts';
 import { getGeminiClient, isGeminiConfigured } from './geminiClient.ts';
-import { saveMemory } from './memoryManager.ts';
 import { createProjectSnapshot } from './projectSnapshotService.ts';
 import {
   deepAuditProject,
@@ -45,17 +41,14 @@ import {
   listSystemFolder,
   revealInSystemFileManager,
 } from './systemFsService.ts';
-import { buildSystemBriefing, getLiveSystemTelemetry } from './systemBriefing.ts';
 import {
   checkDangerousCommand,
-  listListeningPortsAndProcesses,
   probeLocalServer,
   runSafeSystemCommand,
   startLocalProjectServer,
   stopLocalProjectServer,
 } from './systemDiagnosticsService.ts';
 import { getToolDefinition } from './toolRegistry.ts';
-import { performQuotaSafeWebSearch } from './webSearchService.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -75,60 +68,17 @@ function extractBasicPdfText(buffer: Buffer): string {
 import { isPrivateOrLocalHostname } from './tools/networkGuard.ts';
 export { isPrivateOrLocalHostname };
 
-function buildConfirmationMeta(toolName: string, args: Record<string, unknown>): { reason: string; impact: string } {
-  if (toolName === 'delete_file') {
-    return {
-      reason: 'Permanent file/folder deletion requires explicit user approval.',
-      impact: `Deletes "${String(args.filePath ?? '')}" permanently.`,
-    };
-  }
-  if (toolName === 'delete_project') {
-    return {
-      reason: 'प्रोजेक्ट को हमेशा के लिए हटाने से पहले आपकी अनुमति ज़रूरी है।',
-      impact: `Permanently deletes entire project folder "Projects/${String(args.projectName ?? '')}".`,
-    };
-  }
-  if (toolName === 'organize_files') {
-    return {
-      reason: 'Moving multiple files into categorized folders changes directory structure.',
-      impact: `Moves files inside "${String(args.directory ?? 'Downloads')}" into subfolders.`,
-    };
-  }
-  if (toolName === 'run_approved_dev_command') {
-    return {
-      reason: 'Running workspace developer checks executes a local process.',
-      impact: `Runs allowlisted command "${String(args.presetCommand ?? '')}" in "${String(args.projectPath ?? '')}".`,
-    };
-  }
-  if (toolName === 'run_system_command') {
-    const scope = args.projectName ? `Projects/${String(args.projectName)}` : 'workspace root';
-    return {
-      reason: 'Executing a terminal/system command requires explicit user approval.',
-      impact: `Runs "${String(args.command ?? '')}" inside ${scope}.`,
-    };
-  }
-  if (toolName === 'start_local_server') {
-    const proj = args.projectName ? String(args.projectName) : 'latest HTML project';
-    const cmd = args.command
-      ? String(args.command)
-      : `Built-in Node static HTTP server on Projects/${proj}`;
-    const portHint = args.port ? ` (port ${String(args.port)})` : '';
-    return {
-      reason: 'लोकल सर्वर शुरू करने और पोर्ट खोलने से पहले आपकी अनुमति ज़रूरी है।',
-      impact: `CMD: ${cmd}${portHint} — फिर लाइव लिंक वेरीफाई करके ब्राउज़र में खोला जाएगा।`,
-    };
-  }
-  if (toolName === 'stop_local_server') {
-    return {
-      reason: 'चल रहे लोकल सर्वर को बंद करने से पहले आपकी अनुमति ज़रूरी है।',
-      impact: `Stops managed local server "${String(args.target ?? '')}".`,
-    };
-  }
-  return {
-    reason: 'This action modifies files or system state.',
-    impact: `Executes ${toolName}.`,
-  };
-}
+import { buildConfirmationMeta } from './tools/confirmationMeta.ts';
+import { productivityToolHandlers } from './tools/productivityTools.ts';
+import { systemInfoToolHandlers } from './tools/systemInfoTools.ts';
+import { webToolHandlers } from './tools/webTools.ts';
+import type { ToolHandler } from './tools/types.ts';
+
+const MODULAR_TOOL_HANDLERS: Record<string, ToolHandler> = {
+  ...productivityToolHandlers,
+  ...webToolHandlers,
+  ...systemInfoToolHandlers,
+};
 
 export async function executeTool(params: {
   toolName: string;
@@ -208,6 +158,16 @@ export async function executeTool(params: {
   }
 
   try {
+    const modularHandler = MODULAR_TOOL_HANDLERS[def.name];
+    if (modularHandler) {
+      return await modularHandler({
+        toolName: def.name,
+        args,
+        startedAt,
+        sessionId: params.sessionId,
+        isElectronRuntime: params.isElectronRuntime,
+      });
+    }
     switch (def.name) {
       case 'list_files': {
         const resolved = resolveSandboxPath(String(args.directory ?? '.'));
@@ -866,185 +826,6 @@ export async function executeTool(params: {
         );
       }
 
-      case 'create_reminder': {
-        const store = readStore();
-        const item = {
-          id: `rem_${randomUUID().slice(0, 8)}`,
-          title: String(args.title).trim(),
-          dueAt: String(args.dueAt),
-          completed: false,
-          createdAt: new Date().toISOString(),
-        };
-        store.reminders.unshift(item);
-        writeStore(store);
-        return okResult(def.name, `Created reminder: "${item.title}".`, { reminder: item }, startedAt);
-      }
-
-      case 'list_reminders': {
-        const store = readStore();
-        const includeCompleted = Boolean(args.includeCompleted);
-        const reminders = includeCompleted ? store.reminders : store.reminders.filter((r) => !r.completed);
-        return okResult(def.name, `Retrieved ${reminders.length} reminder(s).`, { reminders }, startedAt);
-      }
-
-      case 'create_note': {
-        const store = readStore();
-        const now = new Date().toISOString();
-        const note = {
-          id: `note_${randomUUID().slice(0, 8)}`,
-          title: String(args.title).trim(),
-          content: String(args.content),
-          tags: Array.isArray(args.tags) ? args.tags.map(String) : [],
-          createdAt: now,
-          updatedAt: now,
-        };
-        store.notes.unshift(note);
-        writeStore(store);
-        return okResult(def.name, `Saved note "${note.title}".`, { note }, startedAt);
-      }
-
-      case 'manage_task': {
-        const store = readStore();
-        const action = String(args.action);
-        if (action === 'list') {
-          return okResult(def.name, `Listed ${store.tasks.length} task(s).`, { tasks: store.tasks }, startedAt);
-        }
-        if (action === 'create') {
-          if (!args.title) return failResult(def.name, 'Task title is required when creating a task.', startedAt);
-          const task = {
-            id: `task_${randomUUID().slice(0, 8)}`,
-            title: String(args.title).trim(),
-            status: 'todo' as const,
-            priority: (args.priority as 'low' | 'medium' | 'high') ?? 'medium',
-            createdAt: new Date().toISOString(),
-          };
-          store.tasks.unshift(task);
-          writeStore(store);
-          return okResult(def.name, `Added task "${task.title}".`, { task }, startedAt);
-        }
-        if (action === 'complete') {
-          const found = store.tasks.find((t) => t.id === args.taskId || t.title.toLowerCase().includes(String(args.title ?? '').toLowerCase()));
-          if (!found) return failResult(def.name, 'Matching task not found.', startedAt);
-          found.status = 'done';
-          writeStore(store);
-          return okResult(def.name, `Marked task "${found.title}" as done.`, { task: found }, startedAt);
-        }
-        return failResult(def.name, `Unknown task action: ${action}`, startedAt);
-      }
-
-      case 'prepare_email': {
-        const slug = String(args.subject)
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '_')
-          .slice(0, 32);
-        const draftPath = `Documents/email_draft_${slug || 'message'}.txt`;
-        const resolved = resolveSandboxPath(draftPath);
-        if (!resolved.ok) return failResult(def.name, resolved.error, startedAt);
-        const content = `To: ${String(args.to)}\nSubject: ${String(args.subject)}\nStatus: Draft Ready for Review\n\n${String(args.body)}\n`;
-        fs.mkdirSync(path.dirname(resolved.absPath), { recursive: true });
-        fs.writeFileSync(resolved.absPath, content, 'utf8');
-        return okResult(
-          def.name,
-          `Prepared email draft to ${String(args.to)} and saved to "${resolved.relPath}".`,
-          { draftPath: resolved.relPath, to: args.to, subject: args.subject, body: args.body },
-          startedAt
-        );
-      }
-
-      case 'web_search': {
-        const queryStr = String(args.query ?? '').trim();
-        if (!queryStr) {
-          return failResult(def.name, 'Search query is required.', startedAt);
-        }
-        const result = await performQuotaSafeWebSearch(queryStr);
-        if (!result.ok || !result.answer) {
-          return failResult(
-            def.name,
-            'लाइव इंटरनेट सर्च से अभी परिणाम नहीं मिल पाए। कृपया थोड़ी देर बाद दोबारा कोशिश करें।',
-            startedAt
-          );
-        }
-        return okResult(
-          def.name,
-          `Completed live web search for "${queryStr}" via ${result.provider}.`,
-          { answer: result.answer, links: result.links, provider: result.provider },
-          startedAt
-        );
-      }
-
-      case 'read_webpage': {
-        const MAX_REDIRECTS = 5;
-        const MAX_BODY_BYTES = 2 * 1024 * 1024;
-        let currentUrl = new URL(String(args.url));
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 8000);
-        try {
-          let res: Response | null = null;
-          for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-            if (!['http:', 'https:'].includes(currentUrl.protocol)) {
-              return failResult(def.name, 'Only HTTP/HTTPS URLs are permitted.', startedAt);
-            }
-            if (isPrivateOrLocalHostname(currentUrl.hostname)) {
-              return failResult(def.name, 'Blocked: private or local network URLs cannot be fetched.', startedAt);
-            }
-            res = await fetch(currentUrl.toString(), {
-              signal: controller.signal,
-              redirect: 'manual',
-              headers: { 'User-Agent': 'VSmartAI-Reader/1.0' },
-            });
-            if (res.status >= 300 && res.status < 400) {
-              const location = res.headers.get('location');
-              if (!location) {
-                return failResult(def.name, `Redirect response (HTTP ${res.status}) missing Location header.`, startedAt);
-              }
-              currentUrl = new URL(location, currentUrl);
-              continue;
-            }
-            break;
-          }
-          if (!res || (res.status >= 300 && res.status < 400)) {
-            return failResult(def.name, 'Blocked: too many redirects while fetching webpage.', startedAt);
-          }
-          if (!res.ok) {
-            return failResult(def.name, `Failed to fetch webpage (HTTP ${res.status}).`, startedAt);
-          }
-          const contentLength = Number(res.headers.get('content-length') || 0);
-          if (contentLength > MAX_BODY_BYTES) {
-            return failResult(def.name, 'Webpage exceeds the 2 MB safety limit.', startedAt);
-          }
-          const html = (await res.text()).slice(0, MAX_BODY_BYTES);
-          const $ = cheerio.load(html);
-          $('script, style, noscript, svg').remove();
-          const title = $('title').text().trim();
-          const bodyText = $('body').text().replace(/\s+/g, ' ').trim().slice(0, 9000);
-          return okResult(
-            def.name,
-            `Extracted readable text from "${title || currentUrl.hostname}".`,
-            { url: currentUrl.toString(), title, content: bodyText },
-            startedAt
-          );
-        } finally {
-          clearTimeout(timeout);
-        }
-      }
-
-      case 'save_memory': {
-        const { item, deduplicated } = saveMemory({
-          category: args.category as 'profile' | 'preference' | 'project' | 'instruction' | 'app',
-          key: String(args.key),
-          value: String(args.value),
-          approved: true,
-        });
-        return okResult(
-          def.name,
-          deduplicated
-            ? `Updated existing memory "${item.key}".`
-            : `Saved permanent memory "${item.key}".`,
-          { memory: item, deduplicated },
-          startedAt
-        );
-      }
-
       case 'desktop_action': {
         const WEB_APP_URLS: Record<string, string> = {
           youtube: 'https://www.youtube.com',
@@ -1268,26 +1049,6 @@ export async function executeTool(params: {
         };
       }
 
-      case 'get_system_status': {
-        const telemetry = getLiveSystemTelemetry();
-        return okResult(
-          def.name,
-          `System online: ${telemetry.usedRamGb}/${telemetry.totalRamGb} GB RAM (${telemetry.ramUsedPercent}%), ${telemetry.cpuCores} CPU cores, load ${telemetry.loadAvg1m}, uptime ${telemetry.uptimeFormatted}.`,
-          { telemetry },
-          startedAt
-        );
-      }
-
-      case 'get_daily_briefing': {
-        const briefing = buildSystemBriefing();
-        return okResult(
-          def.name,
-          briefing.spokenSummary,
-          { briefing },
-          startedAt
-        );
-      }
-
       case 'run_routine': {
         const query = String(args.routineNameOrId).trim().toLowerCase();
         const store = readStore();
@@ -1400,59 +1161,6 @@ export async function executeTool(params: {
         return okResult(def.name, summary, payload, startedAt);
       }
 
-      case 'inspect_environment': {
-        const category = (args.category ?? 'all') as 'all' | 'editors' | 'runtimes' | 'apps' | 'projects';
-        const forceRefresh = Boolean(args.forceRefresh);
-        const report = filterEnvironmentReport(category, forceRefresh);
-        const editorsCount = Array.isArray(report.editors) ? report.editors.length : undefined;
-        const runtimesCount = Array.isArray(report.runtimes) ? report.runtimes.length : undefined;
-        const summaryParts: string[] = [];
-        if (typeof report.osLabel === 'string') summaryParts.push(report.osLabel);
-        if (editorsCount !== undefined) summaryParts.push(`${editorsCount} editor(s)`);
-        if (runtimesCount !== undefined) summaryParts.push(`${runtimesCount} runtime(s)/SDK(s)`);
-        if (typeof report.installedAppsCount === 'number') summaryParts.push(`${report.installedAppsCount} OS app(s)`);
-        if (Array.isArray(report.workspaceProjects)) summaryParts.push(`${report.workspaceProjects.length} workspace project(s)`);
-
-        return okResult(
-          def.name,
-          `Environment inspected (${category}): ${summaryParts.join(', ') || 'ready'}.`,
-          report,
-          startedAt
-        );
-      }
-
-      case 'get_task_context': {
-        const session = getSessionContext(params.sessionId);
-        const requestedProject = typeof args.projectName === 'string' && args.projectName.trim()
-          ? args.projectName.trim()
-          : session.activeProjectName;
-        const project = getProjectContext(requestedProject);
-        const summary = project
-          ? `Active context: project="${project.name}"${project.framework ? `, framework="${project.framework}"` : ''}${project.preferredEditorName ? `, editor="${project.preferredEditorName}"` : ''}${project.lastStatus ? `, status="${project.lastStatus}"` : ''}.`
-          : session.activeProjectName || session.preferredEditorName || session.lastFramework
-            ? `Session context: project="${session.activeProjectName ?? 'none'}", editor="${session.preferredEditorName ?? 'unspecified'}", framework="${session.lastFramework ?? 'unspecified'}".`
-            : 'No saved project or editor context yet for this session.';
-        return okResult(def.name, summary, { session, project }, startedAt);
-      }
-
-      case 'update_task_context': {
-        const updated = updateSessionContext(params.sessionId, {
-          activeProjectName: typeof args.activeProjectName === 'string' ? args.activeProjectName : undefined,
-          lastFramework: typeof args.framework === 'string' ? args.framework : undefined,
-          preferredEditorId: typeof args.preferredEditorId === 'string' ? args.preferredEditorId : undefined,
-          preferredEditorName: typeof args.preferredEditorName === 'string' ? args.preferredEditorName : undefined,
-          preferredBrowserMode: typeof args.openInBrowser === 'boolean' ? args.openInBrowser : undefined,
-          projectNoteKey: typeof args.noteKey === 'string' ? args.noteKey : undefined,
-          projectNoteValue: typeof args.noteValue === 'string' ? args.noteValue : undefined,
-        });
-        return okResult(
-          def.name,
-          `Updated task context${updated.session.activeProjectName ? ` for "${updated.session.activeProjectName}"` : ''}${updated.session.preferredEditorName ? ` (editor: ${updated.session.preferredEditorName})` : ''}.`,
-          { session: updated.session, project: updated.project },
-          startedAt
-        );
-      }
-
       case 'list_project_files': {
         const listed = listProjectFiles(String(args.projectName));
         if (!listed.ok) {
@@ -1548,43 +1256,6 @@ export async function executeTool(params: {
           },
           startedAt
         );
-      }
-
-      case 'check_local_server': {
-        const probe = await probeLocalServer({
-          url: typeof args.url === 'string' ? args.url : undefined,
-          port: typeof args.port === 'number' ? args.port : undefined,
-        });
-        if (!probe.ok) {
-          return failResult(def.name, probe.error, startedAt);
-        }
-        const projects = listProjects()
-          .filter((p) => p.hasHtmlPreview)
-          .map((p) => ({
-            name: p.name,
-            previewUrl: `/api/projects/${encodeURIComponent(p.name)}/preview`,
-          }));
-        const resData = {
-          ...probe.result,
-          availableProjectPreviews: projects,
-        };
-        if (!probe.result.reachable) {
-          return {
-            ok: false,
-            toolName: def.name,
-            status: 'failed',
-            summary: probe.result.diagnosis,
-            data: resData,
-            verified: true,
-            durationMs: Date.now() - startedAt,
-          };
-        }
-        return okResult(def.name, probe.result.diagnosis, resData, startedAt);
-      }
-
-      case 'list_running_services': {
-        const report = await listListeningPortsAndProcesses();
-        return okResult(def.name, report.summary, report as unknown as Record<string, unknown>, startedAt);
       }
 
       case 'open_project_preview': {

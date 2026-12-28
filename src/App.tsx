@@ -99,6 +99,7 @@ import {
   type StoredCustomGlbRecord,
 } from './services/glbStorageService.ts';
 import { INITIAL_SETTINGS, analyzeCodingBuildIntent } from './constants/appDefaults.ts';
+import { useGlobalShortcuts } from './hooks/useGlobalShortcuts.ts';
 import { useLicenseStatus } from './hooks/useLicenseStatus.ts';
 import { useUiThemeState } from './hooks/useUiThemeState.ts';
 import { VoiceEngine } from './services/voiceEngine.ts';
@@ -1335,7 +1336,16 @@ export default function App() {
         });
       }
     },
-    [attachedScreenImage, handleInterrupt, openProjectInExternalEditor, openUrlSmart, refreshProductivityAndFiles, studioProjectName]
+    [
+      activeSessionId,
+      attachedScreenImage,
+      handleGmailTokenExpired,
+      handleInterrupt,
+      openProjectInExternalEditor,
+      openUrlSmart,
+      refreshProductivityAndFiles,
+      studioProjectName,
+    ]
   );
 
   const sendCommandRef = useRef(sendCommand);
@@ -1721,53 +1731,22 @@ export default function App() {
     confirmationResolverRef.current = handleResolveConfirmation;
   }, [handleResolveConfirmation]);
 
-  // Global JARVIS hotkeys: Ctrl+Shift+Space (Mini Bar), Ctrl/Cmd+K (Command Palette), Alt+V (Toggle Voice), Esc (Interrupt/Close)
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'Space') {
-        e.preventDefault();
-        setMiniBarMode(!miniBarOpen);
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((open) => !open);
-        return;
-      }
-      if (e.altKey && e.key.toLowerCase() === 'v') {
-        e.preventDefault();
-        void handleToggleVoice();
-        return;
-      }
-      if (e.key === 'Escape') {
-        if (miniBarOpen) {
-          setMiniBarMode(false);
-        } else if (paletteOpen) {
-          setPaletteOpen(false);
-        } else if (isSpeaking || isStreaming) {
-          handleInterrupt();
-        }
-        return;
-      }
+  const handleTypingActivity = useCallback(() => {
+    voiceRef.current?.notifyKeyboardActivity(1500);
+    setInterimTranscript('');
+  }, []);
 
-      // Hard-suppress VAD/mic false triggers whenever the user types on the keyboard
-      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-        const isTypingKey =
-          e.key.length === 1 ||
-          e.key === 'Backspace' ||
-          e.key === 'Delete' ||
-          e.key === 'Enter' ||
-          e.key === 'Spacebar' ||
-          e.key === 'Tab';
-        if (isTypingKey) {
-          voiceRef.current?.notifyKeyboardActivity(1500);
-          setInterimTranscript('');
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [miniBarOpen, setMiniBarMode, paletteOpen, isSpeaking, isStreaming, handleInterrupt, handleToggleVoice]);
+  useGlobalShortcuts({
+    miniBarOpen,
+    setMiniBarMode,
+    paletteOpen,
+    setPaletteOpen,
+    isSpeaking,
+    isStreaming,
+    onInterrupt: handleInterrupt,
+    onToggleVoice: handleToggleVoice,
+    onTypingActivity: handleTypingActivity,
+  });
 
   const handleNewSession = useCallback(() => {
     handleInterrupt();

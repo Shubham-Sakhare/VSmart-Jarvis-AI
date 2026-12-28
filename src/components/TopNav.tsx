@@ -555,6 +555,7 @@ export function TopNav({
                         type="button"
                         role="switch"
                         aria-checked={calmMode}
+                        aria-label="Toggle Low-GPU Calm Mode"
                         data-testid="topbar-calm-mode-toggle"
                         onClick={onToggleCalmMode}
                         className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${
@@ -815,8 +816,9 @@ export function TopNav({
                   {onToggleMute && (
                     <button
                       type="button"
-                      role="menuitem"
-                      aria-pressed={privacyMuted}
+                      role="menuitemcheckbox"
+                      aria-checked={privacyMuted}
+                      aria-label={privacyMuted ? 'Unmute microphone' : 'Mute microphone'}
                       onClick={() => {
                         onToggleMute();
                         setMicMenuOpen(false);

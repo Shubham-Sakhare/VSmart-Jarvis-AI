@@ -287,6 +287,7 @@ export function SettingsView({
                             type="button"
                             onClick={() => onChangeUiTheme(opt.id)}
                             aria-pressed={selected}
+                            aria-label={`Select ${opt.label} theme`}
                             className={`flex items-center gap-3 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                               selected
                                 ? 'bg-white/10 border-[var(--vsmart-border)] shadow-[0_0_20px_-6px_var(--vsmart-shadow-a)]'
