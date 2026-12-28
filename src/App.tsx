@@ -2618,12 +2618,11 @@ export default function App() {
       </div>
       </div>
 
-      {/* Unique Obsidian-Plasma Floating Bottom App Taskbar */}
+      {/* Unique Obsidian-Plasma Floating Bottom App Taskbar (Apps + User Pinned System Apps) */}
       <AppTaskbar
         pinnedApps={pinnedApps}
         customIcons={customAppIcons}
         activeAppId={activeTaskbarAppId}
-        activeTab={activeTab}
         isAppsModalOpen={appsModalOpen}
         launchingAppId={taskbarLaunchingId}
         statusToast={taskbarToast}
@@ -2632,9 +2631,6 @@ export default function App() {
         onUnpinApp={handleUnpinApp}
         onOpenIconPicker={(appItem) => setIconPickerApp(appItem)}
         onDismissToast={() => setTaskbarToast(null)}
-        onRunCommand={() => setPaletteOpen(true)}
-        onOpenCode={() => setActiveTab('studio')}
-        onQuickCreate={() => setActiveTab('automation')}
       />
     </div>
   );

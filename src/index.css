@@ -961,19 +961,20 @@
 .holo-mac-dock {
   position: relative;
   background:
-    radial-gradient(60% 120% at 50% 0%, color-mix(in srgb, var(--vsmart-accent) 16%, transparent) 0%, transparent 72%),
-    radial-gradient(60% 120% at 85% 100%, color-mix(in srgb, var(--vsmart-accent-3) 18%, transparent) 0%, transparent 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.025) 36%, transparent 64%),
-    linear-gradient(100deg, color-mix(in srgb, var(--vsmart-card-a) 88%, transparent) 0%, color-mix(in srgb, var(--vsmart-card-b) 94%, transparent) 52%, color-mix(in srgb, var(--vsmart-card-c) 90%, transparent) 100%);
-  border: 1px solid color-mix(in srgb, var(--vsmart-border) 78%, rgba(255, 255, 255, 0.14));
+    radial-gradient(65% 130% at 50% 0%, color-mix(in srgb, var(--vsmart-accent) 18%, transparent) 0%, transparent 72%),
+    radial-gradient(60% 130% at 88% 100%, color-mix(in srgb, var(--vsmart-accent-3) 20%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 34%, rgba(2, 4, 18, 0.45) 100%),
+    linear-gradient(100deg, color-mix(in srgb, var(--vsmart-card-a) 90%, transparent) 0%, color-mix(in srgb, var(--vsmart-card-b) 95%, transparent) 52%, color-mix(in srgb, var(--vsmart-card-c) 92%, transparent) 100%);
+  border: 1px solid color-mix(in srgb, var(--vsmart-border) 82%, rgba(255, 255, 255, 0.16));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 color-mix(in srgb, var(--vsmart-accent-3) 26%, transparent),
-    0 18px 40px -12px rgba(2, 4, 18, 0.96),
-    0 0 32px -12px var(--vsmart-shadow-a),
-    0 0 42px -14px var(--vsmart-shadow-b);
-  backdrop-filter: blur(24px) saturate(165%);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 color-mix(in srgb, var(--vsmart-accent-3) 32%, transparent),
+    inset 0 12px 24px -18px color-mix(in srgb, var(--vsmart-accent) 30%, transparent),
+    0 20px 44px -12px rgba(2, 4, 18, 0.98),
+    0 0 36px -12px var(--vsmart-shadow-a),
+    0 0 46px -14px var(--vsmart-shadow-b);
+  backdrop-filter: blur(26px) saturate(170%);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
 }
 
 .holo-mac-dock::before {
@@ -986,7 +987,7 @@
     90deg,
     var(--vsmart-rim-a) 0%,
     var(--vsmart-rim-b) 28%,
-    rgba(255, 255, 255, 0.72) 50%,
+    rgba(255, 255, 255, 0.78) 50%,
     var(--vsmart-rim-c) 72%,
     var(--vsmart-rim-d) 100%
   );
@@ -998,27 +999,28 @@
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
   -webkit-mask-composite: xor;
-  padding: 1.15px;
+  padding: 1.25px;
 }
 
 .holo-mac-dock::after {
   content: '';
   position: absolute;
-  bottom: -1px;
-  left: 16%;
-  right: 16%;
-  height: 1.5px;
+  bottom: -1.5px;
+  left: 18%;
+  right: 18%;
+  height: 2px;
   pointer-events: none;
   border-radius: 999px;
   background: linear-gradient(
     90deg,
     transparent,
-    var(--vsmart-rail-a) 30%,
-    rgba(255, 255, 255, 0.85) 50%,
-    var(--vsmart-rail-b) 70%,
+    var(--vsmart-rail-a) 26%,
+    rgba(255, 255, 255, 0.92) 50%,
+    var(--vsmart-rail-b) 74%,
     transparent
   );
-  opacity: 0.75;
+  box-shadow: 0 0 12px var(--vsmart-shadow-a);
+  opacity: 0.9;
 }
 
 .holo-mac-icon {
@@ -1045,20 +1047,22 @@
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.03) 100%);
 }
 
-/* Rounded-square neon-rimmed glass dock tile (signature unique look on mobile & desktop) */
+/* Unique beveled crystal-glass pinned app tile (mobile & desktop) */
 .vsmart-dock-tile {
   position: relative;
+  transform-origin: bottom center;
   background:
-    radial-gradient(90% 75% at 50% 0%, color-mix(in srgb, var(--vsmart-accent) 16%, transparent) 0%, transparent 65%),
-    linear-gradient(170deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 45%, rgba(4, 7, 24, 0.85) 100%);
-  border: 1px solid color-mix(in srgb, var(--vsmart-border) 68%, rgba(255, 255, 255, 0.16));
+    radial-gradient(85% 65% at 50% 0%, color-mix(in srgb, var(--vsmart-accent) 18%, transparent) 0%, transparent 65%),
+    radial-gradient(85% 65% at 50% 100%, color-mix(in srgb, var(--vsmart-accent-3) 16%, transparent) 0%, transparent 72%),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.025) 42%, rgba(3, 6, 22, 0.90) 100%);
+  border: 1px solid color-mix(in srgb, var(--vsmart-border) 72%, rgba(255, 255, 255, 0.18));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -2px 10px rgba(2, 4, 18, 0.56),
-    0 10px 22px -10px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -3px 10px rgba(2, 4, 18, 0.62),
+    0 12px 24px -10px rgba(0, 0, 0, 0.94),
     0 0 18px -10px var(--vsmart-shadow-a);
   transition:
-    transform 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 210ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 200ms ease,
     box-shadow 220ms ease,
     background 220ms ease;
@@ -1069,13 +1073,13 @@
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  padding: 1px;
+  padding: 1.1px;
   pointer-events: none;
   background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--vsmart-rim-a) 72%, transparent) 0%,
-    transparent 42%,
-    color-mix(in srgb, var(--vsmart-rim-d) 62%, transparent) 100%
+    140deg,
+    color-mix(in srgb, var(--vsmart-rim-a) 84%, transparent) 0%,
+    transparent 44%,
+    color-mix(in srgb, var(--vsmart-rim-d) 76%, transparent) 100%
   );
   mask:
     linear-gradient(#fff 0 0) content-box,
@@ -1085,19 +1089,28 @@
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
   -webkit-mask-composite: xor;
-  opacity: 0.78;
+  opacity: 0.85;
   transition: opacity 180ms ease;
+}
+
+.vsmart-dock-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 54% 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, transparent 100%);
 }
 
 .vsmart-dock-tile:hover,
 .vsmart-dock-tile:focus-visible {
-  border-color: color-mix(in srgb, var(--vsmart-accent) 90%, rgba(255, 255, 255, 0.3));
+  border-color: color-mix(in srgb, var(--vsmart-accent) 92%, rgba(255, 255, 255, 0.35));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
     inset 0 -2px 10px rgba(2, 4, 18, 0.42),
-    0 14px 28px -8px rgba(0, 0, 0, 0.95),
-    0 0 24px -4px var(--vsmart-shadow-a),
-    0 0 22px -6px var(--vsmart-shadow-b);
+    0 16px 30px -8px rgba(0, 0, 0, 0.96),
+    0 0 26px -4px var(--vsmart-shadow-a),
+    0 0 24px -6px var(--vsmart-shadow-b);
 }
 
 .vsmart-dock-tile:hover::before,
@@ -1105,20 +1118,48 @@
   opacity: 1;
 }
 
+/* Ghost neon slot displayed when user hasn't pinned any system apps yet */
+.vsmart-dock-pin-ghost {
+  position: relative;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--vsmart-accent) 10%, transparent) 0%, color-mix(in srgb, var(--vsmart-accent-3) 8%, transparent) 100%),
+    rgba(6, 10, 32, 0.56);
+  border: 1px dashed color-mix(in srgb, var(--vsmart-border) 88%, rgba(255, 255, 255, 0.2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition:
+    transform 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    box-shadow 220ms ease,
+    background 200ms ease;
+}
+
+.vsmart-dock-pin-ghost:hover,
+.vsmart-dock-pin-ghost:focus-visible {
+  border-style: solid;
+  border-color: var(--vsmart-accent);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--vsmart-accent) 20%, transparent) 0%, color-mix(in srgb, var(--vsmart-accent-3) 18%, transparent) 100%),
+    rgba(8, 14, 42, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 0 22px -6px var(--vsmart-shadow-a);
+}
+
 /* Glowing Electric Hero Tile ("Apps") */
 .vsmart-dock-tile-hero {
   position: relative;
+  transform-origin: bottom center;
   background:
-    radial-gradient(80% 70% at 30% 10%, rgba(255, 255, 255, 0.28) 0%, transparent 55%),
+    radial-gradient(80% 70% at 30% 10%, rgba(255, 255, 255, 0.34) 0%, transparent 55%),
     linear-gradient(140deg, var(--vsmart-accent) 0%, var(--vsmart-accent-2) 52%, var(--vsmart-accent-3) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.44);
+  border: 1px solid rgba(255, 255, 255, 0.50);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.62),
-    inset 0 -3px 10px rgba(15, 23, 42, 0.32),
-    0 10px 26px -6px var(--vsmart-shadow-a),
-    0 0 28px -4px var(--vsmart-shadow-b);
+    inset 0 1px 0 rgba(255, 255, 255, 0.70),
+    inset 0 -3px 10px rgba(15, 23, 42, 0.34),
+    0 12px 28px -6px var(--vsmart-shadow-a),
+    0 0 30px -4px var(--vsmart-shadow-b);
   transition:
-    transform 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 210ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 220ms ease,
     filter 180ms ease;
 }
@@ -1129,16 +1170,26 @@
   inset: 0 0 50% 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.02) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.02) 100%);
 }
 
 .vsmart-dock-tile-hero:hover,
 .vsmart-dock-tile-hero:focus-visible {
   filter: brightness(1.1);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    0 14px 32px -4px var(--vsmart-shadow-a),
-    0 0 34px -2px var(--vsmart-shadow-b);
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 16px 34px -4px var(--vsmart-shadow-a),
+    0 0 36px -2px var(--vsmart-shadow-b);
+}
+
+/* Micro neon bracket ticks anchoring dock ends */
+.vsmart-dock-wing-tick {
+  width: 3px;
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, transparent, var(--vsmart-accent), var(--vsmart-accent-3), transparent);
+  box-shadow: 0 0 10px var(--vsmart-shadow-a);
+  opacity: 0.75;
 }
 
 .taskbar-scroll::-webkit-scrollbar {
