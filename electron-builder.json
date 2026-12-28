@@ -3,9 +3,6 @@
   "productName": "VSmart AI",
   "copyright": "Copyright © 2026 VSmart AI",
   "asar": true,
-  "asarUnpack": [
-    "electron-dist/**/*"
-  ],
   "directories": {
     "output": "release"
   },
