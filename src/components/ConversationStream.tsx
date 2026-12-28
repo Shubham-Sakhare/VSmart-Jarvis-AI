@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   AppWindow,
+  Brain,
   Briefcase,
   Check,
   CheckCircle2,
@@ -10,6 +11,7 @@ import {
   Clock,
   Code2,
   Copy,
+  Cpu,
   ExternalLink,
   FileText,
   Globe,
@@ -259,6 +261,7 @@ export function ConversationStream({
 
   const [confirmClearChat, setConfirmClearChat] = useState(false);
   const skipAutoHudRef = useRef(false);
+  const chatListRef = useRef<HTMLDivElement | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const docInputRef = useRef<HTMLInputElement | null>(null);
   const prevMsgCountRef = useRef(messages.length);
@@ -302,8 +305,11 @@ export function ConversationStream({
   }, [messages.length]);
 
   useEffect(() => {
-    if (rightPanelTab === 'chat') {
-      endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (rightPanelTab === 'chat' && chatListRef.current) {
+      chatListRef.current.scrollTo({
+        top: chatListRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
     }
   }, [messages, rightPanelTab]);
 
@@ -391,11 +397,15 @@ export function ConversationStream({
         ? 'Processing your request...'
         : `Hello! I am ${displayAssistantTitle}`;
 
+  const cleanReplyPreview = latestAssistantReply
+    ? /^\s*Error:\s*\{/i.test(latestAssistantReply)
+      ? 'Check your API key or model settings to continue.'
+      : latestAssistantReply.slice(0, 125) + (latestAssistantReply.length > 125 ? '…' : '')
+    : null;
+
   const speechSubline = interimTranscript
     ? 'Listening live...'
-    : latestAssistantReply
-      ? latestAssistantReply.slice(0, 125) + (latestAssistantReply.length > 125 ? '…' : '')
-      : 'How can I help you today?';
+    : cleanReplyPreview || 'Your smart AI assistant is ready to help.';
 
   // Live execution telemetry driven by actual TaskPlan events (no fake/hardcoded progress %)
   const planTotal = latestTaskPlan?.totalCount ?? latestTaskPlan?.steps.length ?? 0;
@@ -527,10 +537,10 @@ export function ConversationStream({
       />
 
       <div className="relative z-10 flex-1 min-h-0 w-full max-w-[1440px] mx-auto px-3 sm:px-4 py-2 flex flex-col gap-2">
-        {/* MAIN 3-COLUMN HOLOGRAPHIC COMMAND DECK (Balanced for 1280px–1366px laptops + wide displays) */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[216px_minmax(0,1fr)_308px] xl:grid-cols-[228px_minmax(0,1fr)_332px] 2xl:grid-cols-[248px_minmax(0,1fr)_360px] gap-2.5 xl:gap-3 items-stretch overflow-y-auto lg:overflow-hidden">
-          {/* LEFT COLUMN: Voice Greeting + Waveform | Live Neural Status */}
-          <aside className="relative flex flex-col justify-between gap-2.5 min-w-0 min-h-0 h-full order-2 lg:order-1">
+        {/* MAIN 3-COLUMN HOLOGRAPHIC COMMAND DECK (Stacks cleanly on mobile, balanced 3-col on lg+ desktop) */}
+        <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[252px_minmax(0,1fr)_316px] xl:grid-cols-[268px_minmax(0,1fr)_336px] 2xl:grid-cols-[284px_minmax(0,1fr)_360px] gap-2.5 xl:gap-3 items-stretch overflow-y-auto lg:overflow-hidden pb-1 lg:pb-0">
+          {/* LEFT COLUMN: Voice Greeting + Waveform | Twin Mobile Cards | Live Neural Status */}
+          <aside className="relative flex flex-col justify-start lg:justify-between gap-2.5 min-w-0 shrink-0 lg:shrink lg:min-h-0 lg:h-full order-2 lg:order-1">
             {/* Subtle connecting vertical energy spine */}
             <div
               aria-hidden="true"
@@ -538,17 +548,17 @@ export function ConversationStream({
             />
             {/* Card 1: Voice Greeting & Live Horizontal Waveform */}
             <div className="holo-chamfer-wrap relative z-10 shrink-0">
-              <section className="holo-chamfer-panel px-3.5 py-2.5">
+              <section className="holo-chamfer-panel px-3.5 py-2.5 sm:py-3">
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div
                       aria-hidden="true"
-                      className={`relative w-9 h-9 rounded-full border flex items-center justify-center shrink-0 transition-all ${
+                      className={`relative w-9.5 h-9.5 rounded-full border flex items-center justify-center shrink-0 transition-all ${
                         privacyMuted
                           ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
                           : isListening || isSpeaking
-                            ? 'holo-gloss-btn vsmart-btn-primary text-white shadow-[0_0_18px_-4px_var(--vsmart-shadow-a)]'
-                            : 'bg-gradient-to-br from-[var(--vsmart-accent)]/24 via-[var(--vsmart-accent-3)]/14 to-transparent border-[var(--vsmart-border)] text-[var(--vsmart-accent)]'
+                            ? 'holo-gloss-btn vsmart-btn-primary text-white shadow-[0_0_20px_-3px_var(--vsmart-shadow-a)]'
+                            : 'bg-gradient-to-br from-[var(--vsmart-accent)]/28 via-[var(--vsmart-accent-2)]/18 to-[var(--vsmart-accent-3)]/22 border-[var(--vsmart-accent)]/65 text-[var(--vsmart-accent)] shadow-[0_0_16px_-6px_var(--vsmart-shadow-a)]'
                       }`}
                     >
                       <span
@@ -556,17 +566,17 @@ export function ConversationStream({
                           privacyMuted
                             ? 'border-rose-400/25 opacity-90'
                             : isListening || isSpeaking
-                              ? 'border-[var(--vsmart-accent)]/55 opacity-100'
-                              : 'border-[var(--vsmart-border)]/30 opacity-70'
+                              ? 'border-[var(--vsmart-accent)]/65 opacity-100'
+                              : 'border-[var(--vsmart-accent)]/35 opacity-80'
                         }`}
                       />
                       <Activity className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-bold text-white leading-tight truncate font-display tracking-[0.01em]">
+                      <p className="text-[13.5px] font-bold text-white leading-tight truncate font-display tracking-[0.01em]">
                         {speechHeadline}
                       </p>
-                      <p className="text-[11px] text-[var(--vsmart-accent-text)]/80 leading-snug line-clamp-1 mt-0.5">
+                      <p className="text-[11px] text-[var(--vsmart-accent-text)]/85 leading-snug line-clamp-1 mt-0.5">
                         {speechSubline}
                       </p>
                     </div>
@@ -577,7 +587,7 @@ export function ConversationStream({
                       <button
                         type="button"
                         onClick={onCancelStreaming}
-                        className="w-7 h-7 rounded-full bg-rose-500/24 border border-rose-300/60 text-rose-100 hover:bg-rose-500/38 flex items-center justify-center cursor-pointer shadow-[0_0_12px_-4px_rgba(244,63,94,0.7)]"
+                        className="w-7.5 h-7.5 rounded-full bg-rose-500/24 border border-rose-300/60 text-rose-100 hover:bg-rose-500/38 flex items-center justify-center cursor-pointer shadow-[0_0_12px_-4px_rgba(244,63,94,0.7)]"
                         title="रोकें"
                         aria-label="Stop response"
                       >
@@ -589,7 +599,7 @@ export function ConversationStream({
                       onClick={() =>
                         onSpeakMessage(latestAssistantReply || `${speechHeadline}. ${speechSubline}`)
                       }
-                      className="w-7 h-7 rounded-full vsmart-btn-soft flex items-center justify-center cursor-pointer"
+                      className="w-7.5 h-7.5 rounded-full vsmart-btn-soft flex items-center justify-center cursor-pointer"
                       title="आवाज़ में सुनें"
                       aria-label="Speak response aloud"
                     >
@@ -599,7 +609,7 @@ export function ConversationStream({
                 </div>
 
                 {/* Live High-DPI Flowing Neon Sci-Fi Audio Waveform inside recessed visor trough */}
-                <div className="vsmart-visor-well rounded-xl px-2 py-1 mt-2 overflow-hidden">
+                <div className="vsmart-visor-well rounded-xl px-2 py-1 mt-2.5 overflow-hidden">
                   <HoloWaveform
                     audioRms={audioRms}
                     isListening={isListening}
@@ -609,6 +619,59 @@ export function ConversationStream({
                   />
                 </div>
               </section>
+            </div>
+
+            {/* Compact Twin Status & Model Cards (matches reference UI cleanly on mobile & tablet) */}
+            <div className="grid grid-cols-2 gap-2 lg:hidden shrink-0">
+              <button
+                type="button"
+                onClick={() => setRightPanelTab('live')}
+                className="holo-neon-card group rounded-2xl px-2.5 py-2 flex items-center gap-2 text-left cursor-pointer"
+              >
+                <span className="w-7.5 h-7.5 rounded-xl bg-[var(--vsmart-accent)]/14 border border-[var(--vsmart-accent)]/35 flex items-center justify-center shrink-0 text-[var(--vsmart-accent)]">
+                  <Cpu className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] font-medium vsmart-text-muted leading-tight truncate">
+                      System Status
+                    </span>
+                    <ChevronRight className="w-3 h-3 text-slate-400 group-hover:text-white shrink-0" aria-hidden="true" />
+                  </div>
+                  <div className="flex items-center gap-1 mt-0.5 text-[10.5px] font-semibold text-emerald-300 leading-tight whitespace-nowrap">
+                    <span
+                      aria-hidden="true"
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        healthExcellent ? 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]' : 'bg-amber-400'
+                      }`}
+                    />
+                    <span className="truncate">{healthExcellent ? 'All Systems Ready' : 'High Load'}</span>
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onSelectTab('settings')}
+                className="holo-neon-card group rounded-2xl px-2.5 py-2 flex items-center gap-2 text-left cursor-pointer"
+              >
+                <span className="w-7.5 h-7.5 rounded-xl bg-[var(--vsmart-accent-3)]/16 border border-[var(--vsmart-accent-3)]/40 flex items-center justify-center shrink-0 text-[var(--vsmart-accent-3)]">
+                  <Brain className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] font-medium vsmart-text-muted leading-tight truncate">
+                      Model
+                    </span>
+                    <span className="px-1.5 py-[1px] rounded-full bg-[var(--vsmart-accent-2)]/24 border border-[var(--vsmart-border)]/70 text-[8.5px] font-mono font-semibold text-[var(--vsmart-accent-text)] shrink-0 leading-tight">
+                      v1.0.2
+                    </span>
+                  </div>
+                  <div className="text-[11px] font-semibold text-white leading-tight truncate mt-0.5">
+                    VSmart AI Core
+                  </div>
+                </div>
+              </button>
             </div>
 
             {/* Card 2: Thinking... Holographic Brain & Live Pipeline */}
@@ -730,42 +793,84 @@ export function ConversationStream({
             </div>
           </aside>
 
-          {/* CENTER HERO COLUMN: 100% Unobstructed Full-Height True 3D VSmart Jarvis Hologram */}
+          {/* CENTER HERO COLUMN: Orbital Neon 3D Sphere + Mobile Greeting Showcase */}
           <main
             data-testid="center-hologram-stage"
-            className="flex flex-col items-center justify-center min-w-0 min-h-[260px] sm:min-h-[320px] lg:min-h-0 relative order-1 lg:order-2"
+            className="grid grid-cols-[minmax(160px,0.98fr)_minmax(0,1.02fr)] lg:flex lg:flex-col items-center justify-center gap-2 lg:gap-0 min-w-0 shrink-0 lg:shrink min-h-[210px] sm:min-h-[270px] lg:min-h-0 relative order-1 lg:order-2 py-2 lg:py-0 overflow-visible"
           >
-            {/* Subtle non-interactive concentric orbital plinth ring anchoring center hologram */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(86%,390px)] aspect-square rounded-full vsmart-stage-ring opacity-75"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(96%,456px)] aspect-square rounded-full border border-dashed border-[var(--vsmart-accent-3)]/18 opacity-70"
-            />
-            <PanelErrorBoundary panelName="3D Hologram" compact>
-              <HologramAvatar
-                status={status}
-                audioRms={audioRms}
-                voiceActive={voiceActive}
-                privacyMuted={privacyMuted}
-                onClick={onToggleVoice}
-                builtInStyle={builtInHologramStyle}
-                activeCustomGlb={activeCustomGlb}
-                activeClipIndex={activeClipIndex}
-                onClipNamesChange={onClipNamesChange}
-                onDropGlbFile={onDropGlbFile}
-                uiTheme={uiTheme}
-                calmMode={calmMode}
+            {/* Interactive 3D Sphere Stage with concentric cyan + magenta orbital rings */}
+            <div className="relative flex items-center justify-center w-full aspect-square max-w-[178px] sm:max-w-[238px] lg:max-w-none lg:aspect-auto lg:h-full mx-auto overflow-visible">
+              {/* Outer violet/magenta orbital ring with glowing dot sparks */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] lg:w-[min(78%,392px)] aspect-square rounded-full vsmart-stage-ring-magenta holo-radar-spin-reverse"
+              >
+                <span className="vsmart-stage-orbit-dot-alt absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full" />
+                <span className="vsmart-stage-orbit-dot absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full" />
+              </div>
+
+              {/* Inner electric cyan orbital ring with traveling spark */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[78%] lg:w-[min(66%,332px)] aspect-square rounded-full vsmart-stage-ring holo-radar-spin"
+              >
+                <span className="vsmart-stage-orbit-dot absolute top-1/2 -right-1 -translate-y-1/2 w-2 h-2 rounded-full" />
+              </div>
+
+              {/* Soft tilted plasma halo ring */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[100%] lg:w-[min(74%,368px)] aspect-square rounded-full border border-[var(--vsmart-accent)]/28 [transform:translate(-50%,-50%)_rotateX(68deg)_rotateZ(-18deg)] shadow-[0_0_24px_-4px_var(--vsmart-shadow-a)]"
               />
-            </PanelErrorBoundary>
+
+              <PanelErrorBoundary panelName="3D Hologram" compact>
+                <HologramAvatar
+                  status={status}
+                  audioRms={audioRms}
+                  voiceActive={voiceActive}
+                  privacyMuted={privacyMuted}
+                  onClick={onToggleVoice}
+                  builtInStyle={builtInHologramStyle}
+                  activeCustomGlb={activeCustomGlb}
+                  activeClipIndex={activeClipIndex}
+                  onClipNamesChange={onClipNamesChange}
+                  onDropGlbFile={onDropGlbFile}
+                  uiTheme={uiTheme}
+                  calmMode={calmMode}
+                />
+              </PanelErrorBoundary>
+            </div>
+
+            {/* Mobile / Tablet Side Greeting Hero Copy (matches reference screenshot) */}
+            <div className="flex flex-col items-start justify-center gap-1.5 sm:gap-2 pr-1 lg:hidden min-w-0">
+              <h1 className="text-[28px] sm:text-[34px] font-extrabold leading-none tracking-tight text-white font-display">
+                Hello!
+              </h1>
+              <p className="text-[13.5px] sm:text-[16px] font-bold leading-snug text-white">
+                I am{' '}
+                <span className="vsmart-wordmark-gradient">{displayAssistantTitle}</span>
+              </p>
+              <span
+                aria-hidden="true"
+                className="h-[2px] w-24 rounded-full bg-gradient-to-r from-[var(--vsmart-accent)] via-[var(--vsmart-accent-2)] to-transparent"
+              />
+              <p className="text-[12px] sm:text-[13.5px] font-semibold text-slate-100 leading-snug">
+                Your Smart AI Assistant
+              </p>
+              <p className="text-[11px] sm:text-[12px] vsmart-text-muted leading-relaxed">
+                Ask anything, automate tasks, and get things done effortlessly.
+              </p>
+              <span className="mt-0.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--vsmart-surface-soft)] border border-[var(--vsmart-border)]/75 text-[10px] sm:text-[10.5px] font-semibold text-white shadow-[0_0_16px_-8px_var(--vsmart-shadow-a)] max-w-full">
+                <Zap className="w-3 h-3 text-amber-300 fill-amber-300 shrink-0" aria-hidden="true" />
+                <span className="truncate">Always here to help you!</span>
+              </span>
+            </div>
           </main>
 
           {/* RIGHT COLUMN: Just Say + System Info OR Live Chat Stream */}
           <aside
             data-testid="right-side-chat-panel"
-            className="flex flex-col gap-2.5 min-w-0 min-h-[340px] lg:min-h-0 order-3"
+            className="flex flex-col gap-2.5 min-w-0 shrink-0 lg:shrink min-h-[340px] lg:min-h-0 order-3"
           >
             {/* Clean Neon Glossy Switcher Bar: Overview | Chat | Activity */}
             <div className="flex items-center gap-1.5 shrink-0 min-w-0">
@@ -1093,7 +1198,7 @@ export function ConversationStream({
                   </div>
                 )}
 
-                <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 space-y-3.5">
+                <div ref={chatListRef} className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 space-y-3.5">
                   {messages.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center px-3 py-6 gap-3">
                       <div className="holo-gloss-btn vsmart-btn-primary w-12 h-12 rounded-2xl flex items-center justify-center text-white">
@@ -1385,7 +1490,6 @@ export function ConversationStream({
                           )}
                         </article>
                       ))}
-                      <div ref={endRef} />
                     </>
                   )}
                 </div>
@@ -1397,10 +1501,10 @@ export function ConversationStream({
         {/* BOTTOM SLIM FLOATING HOLO COMMAND CAPSULE */}
         <div className="shrink-0 w-full max-w-5xl mx-auto">
           <section
-            className={`vsmart-command-deck px-2 py-1.5 flex flex-col gap-1.5 backdrop-blur-xl overflow-hidden ${
+            className={`vsmart-command-deck px-1.5 sm:px-2 py-1.5 flex flex-col gap-1.5 backdrop-blur-xl overflow-hidden ${
               showPersonalize || attachedScreenImage || attachedDocument
                 ? 'rounded-[22px] p-2.5'
-                : 'rounded-2xl sm:rounded-full'
+                : 'rounded-full'
             } ${
               isDraggingFile ? 'ring-2 ring-[var(--vsmart-accent)] shadow-[0_0_36px_var(--vsmart-shadow-a)]' : ''
             }`}
@@ -1643,7 +1747,7 @@ export function ConversationStream({
             {/* Slim Single-Row Floating Type & Mic Command Capsule */}
             <form
               onSubmit={handleSubmit}
-              className="relative z-10 flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 rounded-2xl sm:rounded-full px-1 py-0.5"
+              className="relative z-10 flex flex-nowrap items-center gap-1.5 sm:gap-2 rounded-full px-0.5 py-0.5"
             >
               {/* Compact Dual-Ring Plasma Mic Core */}
               <button
@@ -1652,12 +1756,12 @@ export function ConversationStream({
                 aria-pressed={voiceActive && !privacyMuted}
                 aria-label={privacyMuted ? 'माइक Unmute करें' : voiceActive ? 'माइक बंद करें' : 'आवाज़ से बोलें'}
                 title={privacyMuted ? 'माइक Unmute करें' : voiceActive ? 'माइक बंद करें (Alt+V)' : 'बोलना शुरू करें (Alt+V)'}
-                className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                className={`relative w-9.5 h-9.5 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                   privacyMuted
                     ? 'bg-rose-500/25 border border-rose-400/60 text-rose-100 hover:bg-rose-500/35 shadow-[0_0_16px_-4px_rgba(251,113,133,0.75)]'
                     : isListening
                       ? 'holo-gloss-btn vsmart-btn-primary text-white vsmart-command-mic-halo vad-listening-pulse'
-                      : 'bg-gradient-to-br from-[var(--vsmart-accent)]/26 via-[var(--vsmart-accent-3)]/15 to-transparent border border-[var(--vsmart-border)]/75 text-white hover:border-[var(--vsmart-accent)] hover:shadow-[0_0_18px_-4px_var(--vsmart-shadow-a)] shadow-[inset_0_1px_0_rgba(255,255,255,0.24)]'
+                      : 'bg-gradient-to-br from-[var(--vsmart-accent)]/24 via-[var(--vsmart-accent-2)]/18 to-[var(--vsmart-accent-3)]/22 border border-[var(--vsmart-border)]/80 text-white hover:border-[var(--vsmart-accent)] hover:shadow-[0_0_20px_-4px_var(--vsmart-shadow-a)] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
                 }`}
               >
                 <span
@@ -1666,8 +1770,8 @@ export function ConversationStream({
                     privacyMuted
                       ? 'border-rose-400/25 opacity-100'
                       : isListening
-                        ? 'border-[var(--vsmart-accent)]/50 opacity-100'
-                        : 'border-[var(--vsmart-border)]/25 opacity-60'
+                        ? 'border-[var(--vsmart-accent)]/55 opacity-100'
+                        : 'border-[var(--vsmart-accent)]/30 opacity-70'
                   }`}
                 />
                 {privacyMuted ? (
@@ -1720,18 +1824,18 @@ export function ConversationStream({
                   isListening && interimTranscript
                     ? `“${interimTranscript}”`
                     : attachedDocument
-                      ? `${attachedDocument.filename} के बारे में कुछ भी पूछें...`
-                      : `बोलें या कमांड लिखें — ${assistantName} तैयार है...`
+                      ? `${attachedDocument.filename} के बारे में पूछें...`
+                      : `Type your message...`
                 }
-                className={`flex-1 min-w-0 px-1.5 py-1.5 text-[13.5px] bg-transparent text-white focus:outline-none tracking-[0.008em] caret-[var(--vsmart-accent)] ${
+                className={`flex-1 min-w-0 px-2 py-1.5 text-[14px] sm:text-[13.5px] bg-transparent text-white focus:outline-none tracking-[0.008em] caret-[var(--vsmart-accent)] ${
                   isListening && interimTranscript && !draft
                     ? 'placeholder:text-[var(--vsmart-accent)]/90'
-                    : 'placeholder:text-slate-400/75'
+                    : 'placeholder:text-slate-300/65'
                 }`}
               />
 
               {/* Compact Frosted Utility Icon Cluster */}
-              <div className="vsmart-command-segment order-3 sm:order-none w-full sm:w-auto flex items-center justify-around sm:justify-start gap-0.5 rounded-full p-0.5 shrink-0">
+              <div className="vsmart-command-segment hidden sm:flex items-center gap-0.5 rounded-full p-0.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowPersonalize((v) => !v)}
@@ -1740,8 +1844,8 @@ export function ConversationStream({
                   aria-label="Toggle personalization bar"
                   className={`p-1.5 rounded-full transition-all cursor-pointer ${
                     showPersonalize
-                      ? 'bg-[var(--vsmart-accent)]/22 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
-                      : 'text-slate-400 hover:text-white hover:bg-white/[0.08]'
+                      ? 'bg-[var(--vsmart-accent)]/24 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
+                      : 'text-slate-300/80 hover:text-white hover:bg-white/[0.08]'
                   }`}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1754,7 +1858,7 @@ export function ConversationStream({
                     onClick={() => docInputRef.current?.click()}
                     title="PDF / Document / CSV अपलोड करें"
                     aria-label="Attach PDF or document"
-                    className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition-all cursor-pointer disabled:opacity-50"
+                    className="p-1.5 rounded-full text-slate-300/80 hover:text-white hover:bg-white/[0.08] transition-all cursor-pointer disabled:opacity-50"
                   >
                     {uploadingDocument ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin vsmart-text-accent" aria-hidden="true" />
@@ -1769,19 +1873,19 @@ export function ConversationStream({
                   onClick={onCaptureScreen}
                   title="स्क्रीन कैप्चर करें"
                   aria-label="Capture screen"
-                  className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition-all cursor-pointer"
+                  className="p-1.5 rounded-full text-slate-300/80 hover:text-white hover:bg-white/[0.08] transition-all cursor-pointer"
                 >
                   <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
 
-                <span className="hidden sm:block h-3.5 w-px bg-white/10 mx-0.5" aria-hidden="true" />
+                <span className="h-3.5 w-px bg-white/10 mx-0.5" aria-hidden="true" />
 
                 <button
                   type="button"
                   onClick={onOpenCommandPalette}
                   title="Quick Commands (Ctrl+K)"
                   aria-label="Open command palette"
-                  className="p-1.5 rounded-full text-slate-300 hover:text-white hover:bg-[var(--vsmart-accent)]/18 transition-all cursor-pointer inline-flex items-center gap-1 sm:pr-2"
+                  className="p-1.5 rounded-full text-slate-200 hover:text-white hover:bg-[var(--vsmart-accent)]/18 transition-all cursor-pointer inline-flex items-center gap-1 pr-2"
                 >
                   <Sparkles className="w-3.5 h-3.5 vsmart-text-accent" aria-hidden="true" />
                   <span className="hidden md:inline text-[9.5px] font-semibold tracking-[0.04em] text-slate-300">
@@ -1790,12 +1894,30 @@ export function ConversationStream({
                 </button>
               </div>
 
-              {/* Compact Pill Send / Stop CTA */}
+              {/* Compact Mobile Attach Shortcut inside Pill */}
+              {onUploadDocument && (
+                <button
+                  type="button"
+                  disabled={uploadingDocument}
+                  onClick={() => docInputRef.current?.click()}
+                  title="PDF / Document अपलोड करें"
+                  aria-label="Attach document"
+                  className="sm:hidden p-2 rounded-full text-slate-300/80 hover:text-white hover:bg-white/[0.08] transition-all cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  {uploadingDocument ? (
+                    <Loader2 className="w-4 h-4 animate-spin vsmart-text-accent" aria-hidden="true" />
+                  ) : (
+                    <Paperclip className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </button>
+              )}
+
+              {/* Glowing Gradient Send / Stop CTA (Circular on Mobile, Pill on Desktop) */}
               {isStreaming ? (
                 <button
                   type="button"
                   onClick={onCancelStreaming}
-                  className="holo-gloss-btn h-9 sm:h-10 px-3 sm:px-4 text-xs font-semibold rounded-full bg-gradient-to-r from-rose-500/90 to-red-600/90 text-white border border-rose-200/55 hover:brightness-110 transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-[0_0_20px_-6px_rgba(244,63,94,0.85)]"
+                  className="holo-gloss-btn h-9.5 sm:h-10 px-3.5 sm:px-4 text-xs font-semibold rounded-full bg-gradient-to-r from-rose-500/90 to-red-600/90 text-white border border-rose-200/55 hover:brightness-110 transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-[0_0_20px_-6px_rgba(244,63,94,0.85)]"
                 >
                   रोकें
                 </button>
@@ -1804,10 +1926,10 @@ export function ConversationStream({
                   type="submit"
                   disabled={!draft.trim() && !attachedDocument}
                   aria-label="Send message"
-                  className="holo-gloss-btn vsmart-btn-primary h-9 sm:h-10 px-3 sm:px-4 rounded-full flex items-center justify-center gap-1.5 text-xs font-semibold text-white disabled:opacity-35 disabled:cursor-not-allowed transition-all shrink-0 cursor-pointer shadow-[0_0_20px_-6px_var(--vsmart-shadow-a)]"
+                  className="holo-gloss-btn vsmart-btn-primary w-9.5 h-9.5 sm:w-auto sm:h-10 sm:px-4 rounded-full flex items-center justify-center gap-1.5 text-xs font-semibold text-white disabled:opacity-65 disabled:cursor-not-allowed transition-all shrink-0 cursor-pointer shadow-[0_0_24px_-4px_var(--vsmart-shadow-a),0_0_22px_-6px_var(--vsmart-shadow-b)]"
                 >
                   <span className="hidden sm:inline tracking-[0.01em]">Send</span>
-                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Send className="w-4 h-4 sm:w-3.5 sm:h-3.5 -ml-0.5 sm:ml-0" aria-hidden="true" />
                 </button>
               )}
             </form>

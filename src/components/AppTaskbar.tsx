@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Code2,
+  FolderOpen,
   ImagePlus,
   LayoutGrid,
   Loader2,
-  Pin,
   PinOff,
+  Sparkles,
+  Terminal,
   X,
 } from 'lucide-react';
 import type { SystemAppCategory, SystemAppItem } from './SystemAppsModal.tsx';
@@ -145,6 +148,7 @@ interface AppTaskbarProps {
   pinnedApps: SystemAppItem[];
   customIcons?: Record<string, CustomAppIconEntry>;
   activeAppId?: string | null;
+  activeTab?: string;
   isAppsModalOpen?: boolean;
   launchingAppId?: string | null;
   statusToast?: { ok: boolean; text: string } | null;
@@ -153,21 +157,32 @@ interface AppTaskbarProps {
   onUnpinApp: (appId: string) => void;
   onOpenIconPicker?: (app: SystemAppItem) => void;
   onDismissToast?: () => void;
+  onRunCommand?: () => void;
+  onOpenCode?: () => void;
+  onQuickCreate?: () => void;
 }
 
 function getWaveClass(hoveredIndex: number | null, itemIndex: number): string {
   if (hoveredIndex === null) return '';
   const dist = Math.abs(hoveredIndex - itemIndex);
-  if (dist === 0) return 'scale-[1.30] -translate-y-2.5 z-20';
-  if (dist === 1) return 'scale-[1.15] -translate-y-1.5 z-10';
-  if (dist === 2) return 'scale-[1.06] -translate-y-0.5';
+  if (dist === 0) return 'sm:scale-[1.22] sm:-translate-y-2 z-20';
+  if (dist === 1) return 'sm:scale-[1.11] sm:-translate-y-1 z-10';
+  if (dist === 2) return 'sm:scale-[1.04] sm:-translate-y-0.5';
   return '';
+}
+
+function getShortAppLabel(name: string): string {
+  const trimmed = name.trim();
+  if (trimmed.length <= 9) return trimmed;
+  const firstWord = trimmed.split(/\s+/)[0];
+  return firstWord.length <= 9 ? firstWord : `${firstWord.slice(0, 8)}…`;
 }
 
 export function AppTaskbar({
   pinnedApps,
   customIcons = {},
   activeAppId = null,
+  activeTab = 'console',
   isAppsModalOpen = false,
   launchingAppId = null,
   statusToast = null,
@@ -176,9 +191,11 @@ export function AppTaskbar({
   onUnpinApp,
   onOpenIconPicker,
   onDismissToast,
+  onRunCommand,
+  onOpenCode,
+  onQuickCreate,
 }: AppTaskbarProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [openAppsHovered, setOpenAppsHovered] = useState<boolean>(false);
   const [iconUrls, setIconUrls] = useState<Record<string, string | null>>({});
   const [failedIcons, setFailedIcons] = useState<Record<string, boolean>>({});
   const [menuState, setMenuState] = useState<{
@@ -242,17 +259,59 @@ export function AppTaskbar({
     };
   }, [menuState]);
 
+  const quickActions = [
+    {
+      id: 'run',
+      label: 'Run',
+      tooltip: 'Quick Command (Ctrl+K)',
+      icon: Terminal,
+      active: false,
+      onClick: onRunCommand ?? onOpenApps,
+      iconAccent: 'group-hover:text-[var(--vsmart-accent)]',
+    },
+    {
+      id: 'open',
+      label: 'Open',
+      tooltip: 'Browse Installed Apps',
+      icon: FolderOpen,
+      active: false,
+      onClick: onOpenApps,
+      iconAccent: 'group-hover:text-sky-300',
+    },
+    {
+      id: 'code',
+      label: 'Code',
+      tooltip: 'Open Code Studio',
+      icon: Code2,
+      active: activeTab === 'studio',
+      onClick: onOpenCode ?? onOpenApps,
+      iconAccent: 'group-hover:text-indigo-300',
+    },
+    {
+      id: 'create',
+      label: 'Create',
+      tooltip: 'Create with AI',
+      icon: Sparkles,
+      active: false,
+      onClick: onQuickCreate ?? onRunCommand ?? onOpenApps,
+      iconAccent: 'group-hover:text-[var(--vsmart-accent-3)]',
+    },
+  ];
+
+  // Unified tile index offsets so wave hover flows seamlessly across the entire shelf
+  const pinnedStartIndex = 1 + quickActions.length;
+
   return (
     <>
       <footer
         aria-label="App Taskbar"
         data-testid="bottom-app-taskbar"
-        className="relative shrink-0 z-30 w-full px-3 sm:px-4 pt-1 pb-2 pointer-events-none select-none"
+        className="relative shrink-0 z-30 w-full px-2 sm:px-4 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-2.5 pointer-events-none select-none"
       >
-        {/* Subtle theme-matched neon reflection glow beneath centered dock */}
+        {/* Radiant theme-matched plasma reflection beneath centered dock */}
         <div
           aria-hidden="true"
-          className="vsmart-dock-glow pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-1 w-64 sm:w-96 h-6 rounded-full blur-2xl"
+          className="vsmart-dock-glow pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-1 w-[72%] max-w-[540px] h-7 rounded-full blur-2xl"
         />
 
         {/* Compact floating toast pill centered above the dock */}
@@ -286,18 +345,21 @@ export function AppTaskbar({
           </div>
         )}
 
-        {/* 3-Zone Bottom Bar: Left Corner Open Apps Pod | Mathematically Centered Pinned Apps Dock | Right Spacer */}
-        <div className="relative grid grid-cols-[auto_1fr] sm:grid-cols-[1fr_auto_1fr] items-end gap-2 sm:gap-2.5 w-full pb-[env(safe-area-inset-bottom)] sm:pb-0">
-          {/* LEFT CORNER: Clean Borderless Open Apps Launchpad Icon (independent hover state) */}
-          <div className="flex items-end justify-start shrink-0 pb-1 pl-0.5">
+        {/* Centered Unique Obsidian-Plasma Glass Dock Shelf (Mobile & Desktop) */}
+        <div className="relative flex justify-center w-full">
+          <nav
+            aria-label="Pinned Apps Dock"
+            onMouseLeave={() => setHoveredIndex(null)}
+            className="holo-mac-dock pointer-events-auto w-full sm:w-auto max-w-full flex items-end justify-between sm:justify-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-[22px] sm:rounded-[24px] overflow-x-auto sm:overflow-visible taskbar-scroll"
+          >
+            {/* Primary Glowing Hero Tile: Apps Launchpad */}
             <div
-              onMouseEnter={() => setOpenAppsHovered(true)}
-              onMouseLeave={() => setOpenAppsHovered(false)}
-              className="group pointer-events-auto relative flex flex-col items-center shrink-0"
+              onMouseEnter={() => setHoveredIndex(0)}
+              className="group pointer-events-auto relative flex flex-col items-center shrink-0 flex-1 sm:flex-none"
             >
               <span
                 role="tooltip"
-                className="vsmart-tooltip-bg pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 -translate-y-1 group-hover:-translate-y-2 transition-all duration-150 absolute left-0 -top-10 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white whitespace-nowrap z-40"
+                className="vsmart-tooltip-bg hidden sm:block pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 -translate-y-1 group-hover:-translate-y-3 transition-all duration-150 absolute left-1/2 -translate-x-1/2 -top-10 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white whitespace-nowrap z-40"
               >
                 Open Apps
               </span>
@@ -306,158 +368,181 @@ export function AppTaskbar({
                 onClick={onOpenApps}
                 aria-label="Open Apps"
                 title="Open Apps"
-                className={`holo-mac-icon vsmart-btn-primary !border-0 w-10 h-10 rounded-[13px] flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
-                  openAppsHovered ? 'scale-[1.22] -translate-y-2 z-20' : ''
-                }`}
+                className={`vsmart-dock-tile-hero w-full min-w-[54px] max-w-[74px] sm:w-[60px] h-[54px] sm:h-[56px] rounded-[15px] flex flex-col items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/85 ${getWaveClass(
+                  hoveredIndex,
+                  0
+                )}`}
               >
                 <LayoutGrid
-                  className="w-5 h-5 text-white drop-shadow-[0_1px_2px_rgba(2,6,23,0.55)]"
+                  className="w-5 h-5 text-white drop-shadow-[0_1px_3px_rgba(2,6,23,0.45)] relative z-10"
                   aria-hidden="true"
                 />
+                <span className="text-[10px] font-bold tracking-[0.02em] text-white leading-none relative z-10">
+                  Apps
+                </span>
               </button>
               <span
                 aria-hidden="true"
-                className={`mt-1 h-1 rounded-full transition-all duration-200 ${
+                className={`mt-1 h-[3px] rounded-full transition-all duration-200 ${
                   isAppsModalOpen
-                    ? 'w-2 bg-[var(--vsmart-accent)] shadow-[0_0_8px_var(--vsmart-accent)] opacity-100'
-                    : 'w-1 bg-transparent opacity-0'
+                    ? 'w-5 bg-[var(--vsmart-accent)] shadow-[0_0_10px_var(--vsmart-accent)] opacity-100'
+                    : 'w-3 bg-white/55 opacity-80'
                 }`}
               />
             </div>
-          </div>
 
-          {/* EXACT CENTER: Floating macOS-Style Pinned Apps Dock (isolated wave hover state) */}
-          <div className="flex items-end justify-start sm:justify-center min-w-0">
-            <nav
-              aria-label="Pinned Apps Dock"
-              onMouseLeave={() => setHoveredIndex(null)}
-              className="holo-mac-dock pointer-events-auto max-w-full flex items-end gap-2 px-2.5 sm:px-3 py-1.5 rounded-[22px] overflow-x-auto sm:overflow-visible taskbar-scroll"
-            >
-              {/* Pinned System Apps Icons (Clean Icon-Only — Right-Click for Options) */}
-              <div
-                className={`flex items-end gap-2 ${
-                  pinnedApps.length > 10
-                    ? 'max-w-[calc(100vw-130px)] sm:max-w-[68vw] overflow-x-auto pt-10 -mt-10 pb-0.5 pointer-events-none taskbar-scroll'
-                    : ''
-                }`}
-              >
-                {pinnedApps.length === 0 ? (
-                  <div
-                    onMouseEnter={() => setHoveredIndex(0)}
-                    className="group pointer-events-auto relative flex flex-col items-center shrink-0"
+            {/* Unique Quick-Action Glass Tiles (Run · Open · Code · Create) */}
+            {quickActions.map((action, idx) => {
+              const Icon = action.icon;
+              const tileIndex = idx + 1;
+              return (
+                <div
+                  key={action.id}
+                  onMouseEnter={() => setHoveredIndex(tileIndex)}
+                  className="group pointer-events-auto relative flex flex-col items-center shrink-0 flex-1 sm:flex-none"
+                >
+                  <span
+                    role="tooltip"
+                    className="vsmart-tooltip-bg hidden sm:block pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 -translate-y-1 group-hover:-translate-y-3 transition-all duration-150 absolute left-1/2 -translate-x-1/2 -top-10 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white whitespace-nowrap z-40"
+                  >
+                    {action.tooltip}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={action.onClick}
+                    aria-label={action.tooltip}
+                    title={action.tooltip}
+                    className={`vsmart-dock-tile w-full min-w-[54px] max-w-[74px] sm:w-[60px] h-[54px] sm:h-[56px] rounded-[15px] flex flex-col items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
+                      action.active
+                        ? 'ring-1 ring-[var(--vsmart-accent)]/80 shadow-[0_0_22px_-4px_var(--vsmart-shadow-a)]'
+                        : ''
+                    } ${getWaveClass(hoveredIndex, tileIndex)}`}
+                  >
+                    <Icon
+                      className={`w-[18px] h-[18px] text-slate-100 transition-colors relative z-10 drop-shadow-[0_1px_2px_rgba(2,6,23,0.65)] ${
+                        action.active ? 'text-[var(--vsmart-accent)]' : action.iconAccent
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="text-[10px] font-semibold tracking-[0.015em] text-slate-200/95 group-hover:text-white leading-none relative z-10">
+                      {action.label}
+                    </span>
+                  </button>
+                  <span
+                    aria-hidden="true"
+                    className={`mt-1 h-[3px] rounded-full transition-all duration-200 ${
+                      action.active
+                        ? 'w-5 bg-[var(--vsmart-accent)] shadow-[0_0_10px_var(--vsmart-accent)] opacity-100'
+                        : 'w-1 bg-transparent opacity-0 group-hover:w-3 group-hover:bg-[var(--vsmart-accent)]/70 group-hover:opacity-100'
+                    }`}
+                  />
+                </div>
+              );
+            })}
+
+            {/* Glowing Hairline Divider before User-Pinned System Apps */}
+            {pinnedApps.length > 0 && (
+              <span
+                aria-hidden="true"
+                className="self-center h-9 w-px mx-0.5 sm:mx-1 bg-gradient-to-b from-transparent via-[var(--vsmart-border)] to-transparent shrink-0 opacity-85"
+              />
+            )}
+
+            {/* User-Pinned System App Tiles (Right-Click for Open / Change Icon / Unpin) */}
+            {pinnedApps.map((app, idx) => {
+              const isLaunching = launchingAppId === app.id;
+              const isActive = activeAppId === app.id;
+              const dockIndex = pinnedStartIndex + idx;
+              const visual = resolveAppTileVisual(
+                app,
+                customIcons[app.id],
+                iconUrls[app.id],
+                failedIcons[app.id]
+              );
+              const isCustomImage = customIcons[app.id]?.type === 'image';
+              const shortLabel = getShortAppLabel(app.name);
+
+              return (
+                <div
+                  key={app.id}
+                  onMouseEnter={() => setHoveredIndex(dockIndex)}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setMenuState({
+                      app,
+                      x: Math.min(e.clientX, window.innerWidth - 200),
+                      y: Math.max(12, e.clientY - (onOpenIconPicker ? 124 : 88)),
+                    });
+                  }}
+                  className="group pointer-events-auto relative flex flex-col items-center shrink-0"
+                >
+                  {/* Hover-only full app name tooltip */}
+                  <span
+                    role="tooltip"
+                    className="vsmart-tooltip-bg hidden sm:block pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 -translate-y-1 group-hover:-translate-y-3 transition-all duration-150 absolute left-1/2 -translate-x-1/2 -top-10 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white whitespace-nowrap z-40"
+                  >
+                    {app.name}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => onLaunchApp(app)}
+                    disabled={isLaunching}
+                    aria-label={`Open ${app.name}`}
+                    title={`${app.name} (Right-click for options)`}
+                    className={`vsmart-dock-tile w-[56px] sm:w-[60px] h-[54px] sm:h-[56px] rounded-[15px] flex flex-col items-center justify-center gap-1 cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${getWaveClass(
+                      hoveredIndex,
+                      dockIndex
+                    )}`}
                   >
                     <span
-                      role="tooltip"
-                      className="vsmart-tooltip-bg pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 -translate-y-1 group-hover:-translate-y-2 transition-all duration-150 absolute -top-10 px-2.5 py-1 rounded-lg text-[11px] font-medium vsmart-text-accent whitespace-nowrap z-40"
+                      className={`w-7 h-7 rounded-[9px] border flex items-center justify-center shrink-0 relative z-10 shadow-[0_2px_8px_rgba(2,6,23,0.65)] ${
+                        visual.mode === 'image' ? 'bg-white/[0.06] border-white/15' : visual.gradientClass
+                      }`}
                     >
-                      Pin Apps
-                    </span>
-                    <button
-                      type="button"
-                      onClick={onOpenApps}
-                      aria-label="Pin apps from Open Apps"
-                      title="Pin apps from Open Apps"
-                      className={`holo-mac-icon flex items-center gap-2 px-3.5 h-10 rounded-[14px] bg-[var(--vsmart-surface-soft)] hover:bg-[var(--vsmart-btn-soft-hover)] border border-dashed border-[var(--vsmart-border)] hover:border-[var(--vsmart-accent)] vsmart-text-accent hover:text-white cursor-pointer text-[11.5px] font-medium whitespace-nowrap ${getWaveClass(
-                        hoveredIndex,
-                        0
-                      )}`}
-                    >
-                      <Pin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span className="hidden sm:inline">Pin Apps</span>
-                    </button>
-                    <span aria-hidden="true" className="mt-1 w-1 h-1 rounded-full bg-transparent" />
-                  </div>
-                ) : (
-                  pinnedApps.map((app, idx) => {
-                    const isLaunching = launchingAppId === app.id;
-                    const dockIndex = idx;
-                    const visual = resolveAppTileVisual(
-                      app,
-                      customIcons[app.id],
-                      iconUrls[app.id],
-                      failedIcons[app.id]
-                    );
-                    const isCustomImage = customIcons[app.id]?.type === 'image';
-
-                    return (
-                      <div
-                        key={app.id}
-                        onMouseEnter={() => setHoveredIndex(dockIndex)}
-                        onContextMenu={(e) => {
-                          e.preventDefault();
-                          setMenuState({
-                            app,
-                            x: Math.min(e.clientX, window.innerWidth - 200),
-                            y: Math.max(12, e.clientY - (onOpenIconPicker ? 124 : 88)),
-                          });
-                        }}
-                        className="group pointer-events-auto relative flex flex-col items-center shrink-0"
-                      >
-                        {/* Hover-only app name tooltip */}
-                        <span
-                          role="tooltip"
-                          className="vsmart-tooltip-bg pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 -translate-y-1 group-hover:-translate-y-3 transition-all duration-150 absolute -top-10 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white whitespace-nowrap z-40"
-                        >
-                          {app.name}
-                        </span>
-
-                        {/* Clean Glossy Icon Tile (No Corner X — Right-Click for Change Icon / Unpin) */}
-                        <button
-                          type="button"
-                          onClick={() => onLaunchApp(app)}
-                          disabled={isLaunching}
-                          aria-label={`Open ${app.name}`}
-                          title={`${app.name} (Right-click for options)`}
-                          className={`holo-mac-icon w-10 h-10 rounded-[14px] border flex items-center justify-center cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 hover:shadow-[0_10px_24px_-4px_var(--vsmart-shadow-a)] ${getWaveClass(
-                            hoveredIndex,
-                            dockIndex
-                          )} ${visual.gradientClass}`}
-                        >
-                          {isLaunching ? (
-                            <Loader2 className="w-4.5 h-4.5 text-white animate-spin" aria-hidden="true" />
-                          ) : visual.mode === 'image' && visual.imageSrc ? (
-                            <img
-                              src={visual.imageSrc}
-                              alt=""
-                              aria-hidden="true"
-                              onError={() => {
-                                if (!isCustomImage) {
-                                  setFailedIcons((prev) => ({ ...prev, [app.id]: true }));
-                                }
-                              }}
-                              className="w-6.5 h-6.5 object-contain rounded-md relative z-10 pointer-events-none drop-shadow-[0_2px_4px_rgba(2,6,23,0.65)]"
-                            />
-                          ) : (
-                            <TaskbarCategoryIcon
-                              category={app.category}
-                              appName={app.name}
-                              presetId={visual.presetId}
-                              className="w-5 h-5"
-                            />
-                          )}
-                        </button>
-
-                        {/* Active-only macOS-style indicator dot (hidden for inactive apps) */}
-                        <span
+                      {isLaunching ? (
+                        <Loader2 className="w-4 h-4 text-white animate-spin" aria-hidden="true" />
+                      ) : visual.mode === 'image' && visual.imageSrc ? (
+                        <img
+                          src={visual.imageSrc}
+                          alt=""
                           aria-hidden="true"
-                          className={`mt-1 h-1 rounded-full transition-all duration-200 ${
-                            isLaunching
-                              ? 'w-2.5 bg-[var(--vsmart-accent)] shadow-[0_0_10px_var(--vsmart-accent)] opacity-100'
-                              : activeAppId === app.id
-                                ? 'w-1.5 bg-[var(--vsmart-accent)] shadow-[0_0_8px_var(--vsmart-accent)] opacity-100'
-                                : 'w-1 bg-transparent opacity-0'
-                          }`}
+                          onError={() => {
+                            if (!isCustomImage) {
+                              setFailedIcons((prev) => ({ ...prev, [app.id]: true }));
+                            }
+                          }}
+                          className="w-5 h-5 object-contain rounded-sm pointer-events-none"
                         />
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </nav>
-          </div>
+                      ) : (
+                        <TaskbarCategoryIcon
+                          category={app.category}
+                          appName={app.name}
+                          presetId={visual.presetId}
+                          className="w-4 h-4"
+                        />
+                      )}
+                    </span>
+                    <span className="text-[9.5px] font-semibold tracking-[0.01em] text-slate-200/95 group-hover:text-white leading-none max-w-[50px] truncate relative z-10">
+                      {shortLabel}
+                    </span>
+                  </button>
 
-          {/* Right symmetry spacer so pinned apps dock remains strictly centered */}
-          <div className="hidden sm:block" aria-hidden="true" />
+                  {/* Glowing pill indicator beneath active or hovered pinned app */}
+                  <span
+                    aria-hidden="true"
+                    className={`mt-1 h-[3px] rounded-full transition-all duration-200 ${
+                      isLaunching
+                        ? 'w-6 bg-[var(--vsmart-accent)] shadow-[0_0_12px_var(--vsmart-accent)] opacity-100'
+                        : isActive
+                          ? 'w-4 bg-[var(--vsmart-accent)] shadow-[0_0_10px_var(--vsmart-accent)] opacity-100'
+                          : 'w-1 bg-transparent opacity-0 group-hover:w-3 group-hover:bg-[var(--vsmart-accent-3)]/80 group-hover:opacity-100'
+                    }`}
+                  />
+                </div>
+              );
+            })}
+          </nav>
         </div>
       </footer>
 
