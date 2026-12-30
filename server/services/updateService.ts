@@ -68,26 +68,20 @@ export function validateSafeHttpsUrl(rawUrl: string | undefined): string | undef
   }
 }
 
+export const DEFAULT_VTECH_UPDATE_API_URL =
+  'https://api.github.com/repos/vtecheasy/Products-Download/releases/tags/vsmart-ai-latest';
+
 /**
- * Checks for a newer VSmart Desktop release from server-configured VSMART_UPDATE_FEED_URL.
+ * Checks for a newer VSmart Desktop release from VSMART_UPDATE_FEED_URL
+ * (defaults to vtecheasy/Products-Download `vsmart-ai-latest` GitHub release).
  * Supports either GitHub Releases API JSON (`tag_name`, `body`, `html_url`, `assets`)
  * or a custom JSON manifest (`version`, `notes`, `downloadUrl`, `publishedAt`).
  */
 export async function checkForSoftwareUpdates(): Promise<SoftwareUpdateStatus> {
   const currentVersion = getCurrentAppVersion();
   const checkedAt = new Date().toISOString();
-  const rawFeed = process.env.VSMART_UPDATE_FEED_URL?.trim();
-
-  if (!rawFeed) {
-    return {
-      currentVersion,
-      latestVersion: currentVersion,
-      updateAvailable: false,
-      feedConfigured: false,
-      checkedAt,
-      message: `आप VSmart AI v${currentVersion} (नवीनतम इंस्टॉल्ड वर्ज़न) चला रहे हैं। ऑटो-अपडेट के लिए लाइव सर्वर पर VSMART_UPDATE_FEED_URL सेट करें।`,
-    };
-  }
+  const rawFeed = process.env.VSMART_UPDATE_FEED_URL?.trim() || DEFAULT_VTECH_UPDATE_API_URL;
+  const usingDefaultFeed = !process.env.VSMART_UPDATE_FEED_URL?.trim();
 
   const safeFeedUrl = validateSafeHttpsUrl(rawFeed);
   if (!safeFeedUrl) {
@@ -107,10 +101,20 @@ export async function checkForSoftwareUpdates(): Promise<SoftwareUpdateStatus> {
     const res = await fetch(safeFeedUrl, {
       signal: controller.signal,
       headers: {
-        Accept: 'application/json',
+        Accept: 'application/vnd.github+json, application/json',
         'User-Agent': `VSmart-AI/${currentVersion}`,
       },
     });
+    if (res.status === 404 && usingDefaultFeed) {
+      return {
+        currentVersion,
+        latestVersion: currentVersion,
+        updateAvailable: false,
+        feedConfigured: true,
+        checkedAt,
+        message: `Running VSmart AI v${currentVersion}. Publish latest.yml + .exe under the "vsmart-ai-latest" release on vtecheasy/Products-Download to enable updates.`,
+      };
+    }
     if (!res.ok) {
       return {
         currentVersion,

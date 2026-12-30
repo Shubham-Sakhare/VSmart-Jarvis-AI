@@ -90,12 +90,21 @@ import {
   stopLocalProjectServer,
 } from '../server/services/systemDiagnosticsService.ts';
 import {
+  DEFAULT_VTECH_UPDATE_API_URL,
   checkForSoftwareUpdates,
   compareSemver,
   validateSafeHttpsUrl,
 } from '../server/services/updateService.ts';
+import {
+  DEFAULT_VTECH_UPDATE_FEED_URL,
+  createDesktopAutoUpdater,
+  extractReleaseNotesText,
+  resolveUpdateFeedUrl,
+  sanitizeUpdateError,
+} from '../electron/autoUpdater.ts';
 import { extractSafeHttpUrl } from '../server/services/webSearchService.ts';
 import { ClipboardAssistantModal } from '../src/components/ClipboardAssistantModal.tsx';
+import { UpdateNotificationBanner } from '../src/components/UpdateNotificationBanner.tsx';
 import { ConversationStream } from '../src/components/ConversationStream.tsx';
 import { EditorChooserModal } from '../src/components/EditorChooserModal.tsx';
 import { FloatingMiniBar } from '../src/components/FloatingMiniBar.tsx';
@@ -2597,3 +2606,51 @@ test('Desktop polish: default minimizeToTray is false, SendKeys escapes specials
   assert.equal(electronType.data?.clientAction, 'visual_type');
   assert.equal(electronType.data?.windowTitleHint, 'Chrome');
 });
+
+test('Electron auto-updater: defaults to vtecheasy/Products-Download vsmart-ai-latest feed, sanitizes URLs/errors, and stays safe unpackaged', async () => {
+  assert.equal(
+    DEFAULT_VTECH_UPDATE_FEED_URL,
+    'https://github.com/vtecheasy/Products-Download/releases/download/vsmart-ai-latest'
+  );
+  assert.equal(
+    DEFAULT_VTECH_UPDATE_API_URL,
+    'https://api.github.com/repos/vtecheasy/Products-Download/releases/tags/vsmart-ai-latest'
+  );
+  assert.equal(resolveUpdateFeedUrl(undefined), DEFAULT_VTECH_UPDATE_FEED_URL);
+  assert.equal(resolveUpdateFeedUrl('http://evil.example.com/feed'), DEFAULT_VTECH_UPDATE_FEED_URL);
+  assert.equal(resolveUpdateFeedUrl('https://127.0.0.1:9999/feed'), DEFAULT_VTECH_UPDATE_FEED_URL);
+  assert.equal(
+    resolveUpdateFeedUrl('https://cdn.example.com/vsmart/'),
+    'https://cdn.example.com/vsmart'
+  );
+
+  assert.equal(
+    extractReleaseNotesText('<p>Bug fixes &amp; <b>faster updates</b></p>'),
+    'Bug fixes &amp; faster updates'
+  );
+  assert.equal(
+    extractReleaseNotesText([{ note: 'First fix' }, { note: 'Second fix' }]),
+    'First fix Second fix'
+  );
+  assert.match(sanitizeUpdateError(new Error('HttpError: 404 Not Found latest.yml')), /latest\.yml/i);
+  assert.match(sanitizeUpdateError(new Error('ERR_INTERNET_DISCONNECTED')), /offline/i);
+
+  const states: string[] = [];
+  const controller = createDesktopAutoUpdater({
+    isPackaged: false,
+    currentVersion: '1.0.3',
+    onStateChange: (s) => states.push(s.phase),
+    beforeInstall: () => {},
+  });
+  assert.equal(controller.getState().supported, false);
+  assert.equal(controller.getState().currentVersion, '1.0.3');
+  assert.equal((await controller.checkForUpdates()).phase, 'idle');
+  assert.equal((await controller.downloadUpdate()).phase, 'idle');
+  assert.equal(controller.installUpdate().ok, false);
+  assert.equal(states.length, 0);
+
+  // SSR render of UpdateNotificationBanner returns empty markup outside Electron
+  const bannerHtml = renderToStaticMarkup(createElement(UpdateNotificationBanner));
+  assert.equal(bannerHtml, '');
+});
+

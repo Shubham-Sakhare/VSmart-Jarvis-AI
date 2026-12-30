@@ -15,13 +15,21 @@ import {
   Unlink,
   Volume2,
 } from 'lucide-react';
-import type { AppSettings, HardwareProfile, OllamaModelInfo, TTSSettings, VoiceSettings } from '../../shared/types.ts';
+import type {
+  AppSettings,
+  DesktopUpdateState,
+  HardwareProfile,
+  OllamaModelInfo,
+  TTSSettings,
+  VoiceSettings,
+} from '../../shared/types.ts';
 import { STUDIO_VOICE_OPTIONS } from '../services/ttsEngine.ts';
 import { applyVoicePreset, detectMatchingPreset, VOICE_PRESETS } from '../services/voicePresets.ts';
 import { UI_THEME_OPTIONS, type VsmartUiTheme } from '../services/uiTheme.ts';
 import type { ClientLicenseStatus } from './LicenseGateModal.tsx';
 import { BackupRestoreSection } from './BackupRestoreSection.tsx';
 import { GeminiApiKeySection } from './GeminiApiKeySection.tsx';
+import { getDesktopUpdaterBridge } from './UpdateNotificationBanner.tsx';
 
 interface SoftwareUpdateStatusClient {
   currentVersion: string;
@@ -77,11 +85,34 @@ export function SettingsView({
   const [licenseBusy, setLicenseBusy] = useState(false);
   const [licenseFeedback, setLicenseFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [updateStatus, setUpdateStatus] = useState<SoftwareUpdateStatusClient | null>(null);
+  const [desktopUpdate, setDesktopUpdate] = useState<DesktopUpdateState | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+
+  useEffect(() => {
+    const bridge = getDesktopUpdaterBridge();
+    if (!bridge) return;
+    let active = true;
+    void bridge.getUpdateStatus?.().then((initial) => {
+      if (active && initial) setDesktopUpdate(initial);
+    });
+    const unsub = bridge.onUpdateEvent?.((next) => {
+      if (active && next) setDesktopUpdate(next);
+    });
+    return () => {
+      active = false;
+      unsub?.();
+    };
+  }, []);
 
   const handleCheckUpdates = useCallback(async () => {
     setCheckingUpdate(true);
     try {
+      const bridge = getDesktopUpdaterBridge();
+      if (bridge?.checkForUpdates) {
+        const state = await bridge.checkForUpdates();
+        if (state) setDesktopUpdate(state);
+        if (state?.supported) return;
+      }
       const res = await fetch('/api/system/updates');
       if (res.ok) {
         setUpdateStatus((await res.json()) as SoftwareUpdateStatusClient);
@@ -89,6 +120,19 @@ export function SettingsView({
     } finally {
       setCheckingUpdate(false);
     }
+  }, []);
+
+  const handleDownloadDesktopUpdate = useCallback(async () => {
+    const bridge = getDesktopUpdaterBridge();
+    if (!bridge?.downloadUpdate) return;
+    const state = await bridge.downloadUpdate();
+    if (state) setDesktopUpdate(state);
+  }, []);
+
+  const handleInstallDesktopUpdate = useCallback(async () => {
+    const bridge = getDesktopUpdaterBridge();
+    if (!bridge?.installUpdate) return;
+    await bridge.installUpdate();
   }, []);
 
   const handleIssueDemoKey = useCallback(async () => {
@@ -982,7 +1026,60 @@ export function SettingsView({
             </div>
           </div>
 
-          {updateStatus && (
+          {desktopUpdate?.supported && (
+            <div
+              className={`p-3.5 rounded-xl border text-xs space-y-2.5 ${
+                desktopUpdate.phase === 'available' || desktopUpdate.phase === 'downloaded'
+                  ? 'bg-[var(--vsmart-accent)]/10 border-[var(--vsmart-border)] text-white'
+                  : desktopUpdate.phase === 'error'
+                    ? 'bg-rose-950/35 border-rose-500/40 text-rose-100'
+                    : 'bg-white/[0.03] border-[var(--vsmart-line)] text-slate-200'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold">
+                  Installed: v{desktopUpdate.currentVersion}
+                  {desktopUpdate.latestVersion ? ` · Latest: v${desktopUpdate.latestVersion}` : ''}
+                </span>
+                {desktopUpdate.phase === 'available' && (
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadDesktopUpdate()}
+                    className="holo-gloss-btn vsmart-btn-primary inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-white font-semibold transition-all cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                    Download v{desktopUpdate.latestVersion}
+                  </button>
+                )}
+                {desktopUpdate.phase === 'downloaded' && (
+                  <button
+                    type="button"
+                    onClick={() => void handleInstallDesktopUpdate()}
+                    className="holo-gloss-btn vsmart-btn-primary inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-white font-semibold transition-all cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                    Restart &amp; Install
+                  </button>
+                )}
+              </div>
+              <p className="text-slate-300">{desktopUpdate.message}</p>
+              {desktopUpdate.phase === 'downloading' && (
+                <div className="h-2 w-full overflow-hidden rounded-full bg-white/10 border border-[var(--vsmart-line)]">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[var(--vsmart-accent)] via-[var(--vsmart-accent-2)] to-[var(--vsmart-accent-3)] transition-all duration-300"
+                    style={{ width: `${Math.max(4, Math.min(100, desktopUpdate.progressPercent ?? 0))}%` }}
+                  />
+                </div>
+              )}
+              {desktopUpdate.releaseNotes && (
+                <p className="text-[11px] vsmart-text-muted whitespace-pre-wrap border-t border-[var(--vsmart-line)] pt-2">
+                  {desktopUpdate.releaseNotes}
+                </p>
+              )}
+            </div>
+          )}
+
+          {updateStatus && !desktopUpdate?.supported && (
             <div
               className={`p-3.5 rounded-xl border text-xs space-y-2 ${
                 updateStatus.updateAvailable

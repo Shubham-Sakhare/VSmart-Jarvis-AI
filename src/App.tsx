@@ -35,6 +35,7 @@ import type { BuiltInHologramStyle } from './components/HologramAvatar.tsx';
 import { SidebarNav } from './components/SidebarNav.tsx';
 import { TopNav, type ActiveTab } from './components/TopNav.tsx';
 import { PanelErrorBoundary } from './components/PanelErrorBoundary.tsx';
+import { UpdateNotificationBanner } from './components/UpdateNotificationBanner.tsx';
 
 const AutomationView = lazy(() =>
   import('./components/AutomationView.tsx').then((m) => ({ default: m.AutomationView }))
@@ -2635,6 +2636,8 @@ export default function App() {
       </Suspense>
       </div>
       </div>
+
+      <UpdateNotificationBanner />
 
       {/* Unique Obsidian-Plasma Floating Bottom App Taskbar (Apps + User Pinned System Apps) */}
       <AppTaskbar

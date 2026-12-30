@@ -462,3 +462,27 @@ export interface DevEnvironmentReport {
   scannedAt: string;
 }
 
+export type DesktopUpdatePhase =
+  | 'idle'
+  | 'checking'
+  | 'available'
+  | 'not-available'
+  | 'downloading'
+  | 'downloaded'
+  | 'error';
+
+export interface DesktopUpdateState {
+  supported: boolean;
+  phase: DesktopUpdatePhase;
+  currentVersion: string;
+  latestVersion?: string;
+  releaseNotes?: string;
+  releaseDate?: string;
+  progressPercent?: number;
+  transferredBytes?: number;
+  totalBytes?: number;
+  bytesPerSecond?: number;
+  feedUrl: string;
+  checkedAt?: string;
+  message: string;
+}

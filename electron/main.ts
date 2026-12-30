@@ -37,6 +37,7 @@ import {
   shouldHideToTrayOnClose,
 } from './trayManager.ts';
 import { focusDesktopWindow, typeTextVisiblyOnDesktop } from './visualAutomator.ts';
+import { createDesktopAutoUpdater, type DesktopAutoUpdaterController } from './autoUpdater.ts';
 import { logger } from '../server/services/logger.ts';
 
 process.on('unhandledRejection', (reason) => {
@@ -49,6 +50,7 @@ process.on('uncaughtException', (err) => {
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let embeddedServer: http.Server | null = null;
+let autoUpdaterController: DesktopAutoUpdaterController | null = null;
 let localAppUrl = 'http://127.0.0.1:3000';
 let serverStartupError: string | null = null;
 let isQuitting = false;
@@ -773,10 +775,33 @@ if (!gotSingleInstanceLock) {
       return { ok: true, miniMode: isMiniBarMode };
     });
 
+    autoUpdaterController = createDesktopAutoUpdater({
+      isPackaged: app.isPackaged,
+      currentVersion: app.getVersion(),
+      feedUrlOverride: process.env.VSMART_UPDATE_FEED_URL,
+      onStateChange: (nextState) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('vsmart:update-event', nextState);
+        }
+      },
+      beforeInstall: () => {
+        isQuitting = true;
+        autoUpdaterController?.stopBackgroundChecks();
+        destroySystemTray();
+        closeEmbeddedServerCleanly();
+      },
+    });
+
+    ipcMain.handle('vsmart:update-status', () => autoUpdaterController?.getState());
+    ipcMain.handle('vsmart:update-check', () => autoUpdaterController?.checkForUpdates());
+    ipcMain.handle('vsmart:update-download', () => autoUpdaterController?.downloadUpdate());
+    ipcMain.handle('vsmart:update-install', () => autoUpdaterController?.installUpdate());
+
     if (minimizeToTray) {
       setupSystemTray();
     }
     await createWindow();
+    autoUpdaterController.startBackgroundChecks();
 
     // Global desktop hotkey: Ctrl+Shift+Space summons VSmart from any Windows/macOS app
     globalShortcut.register('CommandOrControl+Shift+Space', () => {
@@ -790,6 +815,7 @@ if (!gotSingleInstanceLock) {
   });
 
   app.on('will-quit', () => {
+    autoUpdaterController?.stopBackgroundChecks();
     globalShortcut.unregisterAll();
     destroySystemTray();
     closeEmbeddedServerCleanly();
@@ -797,12 +823,14 @@ if (!gotSingleInstanceLock) {
 
   app.on('before-quit', () => {
     isQuitting = true;
+    autoUpdaterController?.stopBackgroundChecks();
     destroySystemTray();
     closeEmbeddedServerCleanly();
   });
 
   app.on('window-all-closed', () => {
     if (isQuitting || !minimizeToTray) {
+      autoUpdaterController?.stopBackgroundChecks();
       destroySystemTray();
       closeEmbeddedServerCleanly();
       app.quit();

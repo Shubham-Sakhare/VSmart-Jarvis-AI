@@ -32,5 +32,12 @@
     "shortcutName": "VSmart AI",
     "deleteAppDataOnUninstall": false,
     "include": "installer.nsh"
-  }
+  },
+  "publish": [
+    {
+      "provider": "generic",
+      "url": "https://github.com/vtecheasy/Products-Download/releases/download/vsmart-ai-latest",
+      "channel": "latest"
+    }
+  ]
 }

@@ -54,4 +54,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: VSmart-AI-Windows-Installer
-          path: release/VSmart-AI-Setup-*.exe
+          path: |
+            release/VSmart-AI-Setup-*.exe
+            release/VSmart-AI-Setup-*.exe.blockmap
+            release/latest.yml

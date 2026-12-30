@@ -25,6 +25,10 @@ const ALLOWED_CHANNELS = new Set([
   'vsmart:visual-type',
   'vsmart:focus-window',
   'vsmart:set-mini-mode',
+  'vsmart:update-status',
+  'vsmart:update-check',
+  'vsmart:update-download',
+  'vsmart:update-install',
 ]);
 
 function safeInvoke<T>(channel: string, ...args: unknown[]): Promise<T> {
@@ -67,6 +71,15 @@ contextBridge.exposeInMainWorld('vsmartDesktop', {
   focusWindow: (windowTitleHint: string) =>
     safeInvoke('vsmart:focus-window', windowTitleHint),
   setMiniMode: (enabled: boolean) => safeInvoke('vsmart:set-mini-mode', Boolean(enabled)),
+  getUpdateStatus: () => safeInvoke('vsmart:update-status'),
+  checkForUpdates: () => safeInvoke('vsmart:update-check'),
+  downloadUpdate: () => safeInvoke('vsmart:update-download'),
+  installUpdate: () => safeInvoke('vsmart:update-install'),
+  onUpdateEvent: (callback: (state: unknown) => void) => {
+    const handler = (_event: unknown, state: unknown) => callback(state);
+    ipcRenderer.on('vsmart:update-event', handler);
+    return () => ipcRenderer.removeListener('vsmart:update-event', handler);
+  },
   onToggleMiniBar: (callback: () => void) => {
     const handler = () => callback();
     ipcRenderer.on('vsmart:toggle-mini-bar', handler);
