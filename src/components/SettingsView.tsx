@@ -21,6 +21,7 @@ import { applyVoicePreset, detectMatchingPreset, VOICE_PRESETS } from '../servic
 import { UI_THEME_OPTIONS, type VsmartUiTheme } from '../services/uiTheme.ts';
 import type { ClientLicenseStatus } from './LicenseGateModal.tsx';
 import { BackupRestoreSection } from './BackupRestoreSection.tsx';
+import { GeminiApiKeySection } from './GeminiApiKeySection.tsx';
 
 interface SoftwareUpdateStatusClient {
   currentVersion: string;
@@ -255,6 +256,9 @@ export function SettingsView({
             <span>{savedNotice ? 'Saved' : 'Save Settings'}</span>
           </button>
         </div>
+
+        {/* Local Gemini API Key Setup (saved in AppData/.env, applies immediately) */}
+        <GeminiApiKeySection />
 
         {/* Neon Color Theme Switcher */}
         {onChangeUiTheme && (

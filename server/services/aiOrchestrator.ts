@@ -697,7 +697,7 @@ export async function runOrchestrator(input: OrchestratorInput): Promise<void> {
       emit({
         type: 'error',
         message:
-          'AI Brain अभी कनेक्ट नहीं है: कृपया Windows Environment Variable / .env में GEMINI_API_KEY सेट करें, या Settings में Local Ollama (ollama.com) चालू करें।',
+          'AI Brain अभी कनेक्ट नहीं है: कृपया Settings → Gemini AI API Key में अपनी GEMINI_API_KEY सेव करें, या Settings में Local Ollama (ollama.com) चालू करें।',
       });
       return;
     }

@@ -437,3 +437,54 @@ test('Backup & Restore API: exports clean JSON without secrets and merge-imports
     fs.rmSync(tmpDist, { recursive: true, force: true });
   }
 });
+
+test('Gemini API Key local config service validates, masks, saves atomically, and clears cleanly', async () => {
+  const {
+    clearGeminiApiKey,
+    getGeminiKeyStatus,
+    maskGeminiApiKey,
+    resolveGeminiEnvFilePath,
+    saveGeminiApiKey,
+  } = await import('../server/services/geminiKeyConfigService.ts');
+
+  const prevKey = process.env.GEMINI_API_KEY;
+  try {
+    const { filePath } = resolveGeminiEnvFilePath();
+    fs.writeFileSync(filePath, 'OTHER_VAR=keep_me\n', 'utf8');
+
+    // Reject too short or newline-injected keys
+    assert.equal(saveGeminiApiKey('short').ok, false);
+    assert.equal(saveGeminiApiKey('AIzaSyFakeKey12345\nEVIL=1').ok, false);
+    assert.equal(saveGeminiApiKey('AIzaSyFakeKey with spaces').ok, false);
+
+    // Save valid fake test key
+    const fakeKey = 'AIzaSyTestKey1234567890abcdWXYZ';
+    const saved = saveGeminiApiKey(fakeKey);
+    assert.equal(saved.ok, true);
+    if (saved.ok) {
+      assert.equal(saved.status.configured, true);
+      assert.equal(saved.status.source, 'user_env');
+      assert.equal(saved.status.maskedKey, maskGeminiApiKey(fakeKey));
+      assert.ok(!String(saved.status.maskedKey).includes('1234567890'));
+    }
+
+    const diskContent = fs.readFileSync(filePath, 'utf8');
+    assert.ok(diskContent.includes('OTHER_VAR=keep_me'));
+    assert.ok(diskContent.includes(`GEMINI_API_KEY=${fakeKey}`));
+    assert.equal(getGeminiKeyStatus().configured, true);
+
+    // Clear removes only GEMINI_API_KEY while preserving OTHER_VAR
+    const cleared = clearGeminiApiKey();
+    assert.equal(cleared.configured, false);
+    const afterClear = fs.readFileSync(filePath, 'utf8');
+    assert.ok(afterClear.includes('OTHER_VAR=keep_me'));
+    assert.ok(!afterClear.includes('GEMINI_API_KEY='));
+  } finally {
+    if (prevKey !== undefined) {
+      process.env.GEMINI_API_KEY = prevKey;
+    } else {
+      delete process.env.GEMINI_API_KEY;
+    }
+  }
+});
+

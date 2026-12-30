@@ -19,7 +19,16 @@ import { buildSystemBriefing } from '../services/systemBriefing.ts';
 import { getManagedServers, stopLocalProjectServer } from '../services/systemDiagnosticsService.ts';
 import { executeTool } from '../services/toolExecutor.ts';
 import { getToolDefinition } from '../services/toolRegistry.ts';
+import {
+  clearGeminiApiKey,
+  getGeminiKeyStatus,
+  saveGeminiApiKey,
+} from '../services/geminiKeyConfigService.ts';
 import { checkForSoftwareUpdates } from '../services/updateService.ts';
+
+const saveGeminiKeySchema = z.object({
+  apiKey: z.string().trim().min(1).max(260),
+});
 
 const launchSystemAppSchema = z.object({
   appId: z.string().trim().min(2).max(120),
@@ -173,6 +182,30 @@ export function registerSystemRoutes(app: express.Express): void {
   app.get('/api/system/updates', async (_req, res) => {
     const status = await checkForSoftwareUpdates();
     res.json(status);
+  });
+
+  // Local Gemini API Key Management (saved atomically in AppData/.env, never returns raw key)
+  app.get('/api/config/gemini-key', (_req, res) => {
+    res.json(getGeminiKeyStatus());
+  });
+
+  app.post('/api/config/gemini-key', (req, res) => {
+    const parsed = saveGeminiKeySchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({ ok: false, error: 'Valid Gemini API key is required.' });
+      return;
+    }
+    const result = saveGeminiApiKey(parsed.data.apiKey);
+    if (!result.ok) {
+      res.status(400).json(result);
+      return;
+    }
+    res.json(result);
+  });
+
+  app.delete('/api/config/gemini-key', (_req, res) => {
+    const status = clearGeminiApiKey();
+    res.json({ ok: true, status });
   });
 
   // JARVIS Routines / Multi-Action Macros CRUD + Execution
