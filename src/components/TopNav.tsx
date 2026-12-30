@@ -1,19 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  BookOpen,
   Box,
+  Brain,
   Check,
   ChevronDown,
+  Code2,
   Cpu,
+  Home,
   Leaf,
+  Mail,
   Mic,
   MicOff,
   Palette,
   PanelTop,
+  Play,
   Search,
+  Settings,
   ShieldBan,
   Sparkles,
   Trash2,
   Upload,
+  Zap,
 } from 'lucide-react';
 import type { AssistantStatus } from '../../shared/types.ts';
 import type { BuiltInHologramStyle } from './HologramAvatar.tsx';
@@ -59,14 +67,14 @@ interface TopNavProps {
   onToggleCalmMode?: () => void;
 }
 
-const NAV_ITEMS: Array<{ id: ActiveTab; label: string }> = [
-  { id: 'console', label: 'Home' },
-  { id: 'studio', label: 'Code Studio' },
-  { id: 'gmail', label: 'Gmail' },
-  { id: 'automation', label: 'Automation' },
-  { id: 'memory', label: 'Memory' },
-  { id: 'guide', label: 'Guide' },
-  { id: 'settings', label: 'Settings' },
+const NAV_ITEMS: Array<{ id: ActiveTab; label: string; shortLabel: string; icon: typeof Home }> = [
+  { id: 'console', label: 'Home', shortLabel: 'Home', icon: Home },
+  { id: 'automation', label: 'Automation', shortLabel: 'Automate', icon: Zap },
+  { id: 'memory', label: 'Memory', shortLabel: 'Memory', icon: Brain },
+  { id: 'guide', label: 'Guide', shortLabel: 'Guide', icon: BookOpen },
+  { id: 'studio', label: 'Code Studio', shortLabel: 'Code', icon: Code2 },
+  { id: 'gmail', label: 'Gmail', shortLabel: 'Gmail', icon: Mail },
+  { id: 'settings', label: 'Settings', shortLabel: 'Settings', icon: Settings },
 ];
 
 const ACTIVE_TAB_META: Record<ActiveTab, string> = {
@@ -266,50 +274,83 @@ export function TopNav({
   };
 
   return (
-    <header className="vsmart-header-bg relative flex items-center justify-between gap-2.5 mx-2.5 sm:mx-3.5 mt-2 mb-0.5 px-3 sm:px-4 h-[52px] rounded-full backdrop-blur-xl shrink-0 z-30">
+    <header className="vsmart-header-bg relative flex flex-col lg:flex-row lg:flex-nowrap items-stretch lg:items-center justify-between gap-2 lg:gap-2.5 mx-2 sm:mx-3.5 mt-2 mb-0.5 px-2.5 sm:px-4 py-2 lg:py-0 min-h-[54px] lg:h-[54px] rounded-[22px] lg:rounded-full backdrop-blur-xl shrink-0 z-30">
       {/* Subtle bottom hairline rail tucked inside curved capsule edges */}
       <div
         aria-hidden="true"
-        className="vsmart-rail-bottom pointer-events-none absolute inset-x-12 bottom-0 h-px opacity-55"
+        className="vsmart-rail-bottom pointer-events-none absolute inset-x-12 bottom-0 h-px opacity-65"
       />
 
-      {/* Zone 1: Brand + Mobile Navigation (visible when no desktop sidebar or on smaller viewports) */}
-      <div className={`flex items-center gap-2.5 min-w-0 ${hasLeftSidebar ? 'lg:hidden' : ''}`}>
-        <button
-          type="button"
-          onClick={() => onSelectTab('console')}
-          className="flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-lg"
-        >
-          <span className="w-8 h-8 rounded-xl bg-white/[0.05] border border-[var(--vsmart-line)] flex items-center justify-center shrink-0">
-            <img
-              src="/assets/aistudio/favicon_b8874ef5.png"
-              alt="VSmart AI Logo"
-              className="w-6 h-6 object-contain drop-shadow-[0_0_10px_var(--vsmart-shadow-a)]"
-            />
-          </span>
-          <span className="text-[15px] font-extrabold tracking-tight font-display">
-            <span className="text-white">VSmart</span>{' '}
-            <span className="bg-gradient-to-r from-[var(--vsmart-accent)] to-amber-300 bg-clip-text text-transparent">
-              AI
+      {/* Zone 1: Mobile Brand Header + Online Pill + Settings Gear + Segmented Pill Nav Strip */}
+      <div className={`flex flex-col gap-2 min-w-0 w-full lg:w-auto ${hasLeftSidebar ? 'lg:hidden' : 'lg:flex-row lg:items-center'}`}>
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={() => onSelectTab('console')}
+            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-xl"
+          >
+            <span className="vsmart-logo-halo w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0">
+              <img
+                src="/assets/aistudio/favicon_b8874ef5.png"
+                alt="VSmart AI Logo"
+                className="w-6 h-6 sm:w-6.5 sm:h-6.5 object-contain drop-shadow-[0_0_12px_var(--vsmart-shadow-a)]"
+              />
             </span>
-          </span>
-        </button>
+            <span className="flex flex-col items-start text-left">
+              <span className="text-[17px] sm:text-[18px] leading-none font-extrabold tracking-tight font-display">
+                <span className="text-white">VSmart</span>{' '}
+                <span className="vsmart-wordmark-gradient">AI</span>
+              </span>
+              <span className="text-[9.5px] sm:text-[10px] tracking-[0.03em] vsmart-text-muted/85 mt-1 leading-none">
+                Smarter · Faster · More Powerful
+              </span>
+            </span>
+          </button>
 
-        <nav className="flex items-center gap-1 overflow-x-auto" aria-label="Primary navigation">
-          {NAV_ITEMS.map((item) => {
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--vsmart-surface-soft)] border border-[var(--vsmart-line)] text-[11px] font-semibold whitespace-nowrap">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${topStatusDotClass}`}
+                aria-hidden="true"
+              />
+              <span className={topStatusTextClass}>{topStatusLabel}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => onSelectTab('settings')}
+              aria-label="Open settings"
+              title="Settings"
+              className={`w-8 h-8 rounded-full flex items-center justify-center border transition-all cursor-pointer ${
+                activeTab === 'settings'
+                  ? 'holo-gloss-btn vsmart-chip-active text-white'
+                  : 'bg-[var(--vsmart-surface-soft)] border-[var(--vsmart-line)] text-slate-200 hover:text-white hover:border-[var(--vsmart-border)]'
+              }`}
+            >
+              <Settings className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <nav
+          className="vsmart-pill-strip flex items-center gap-1 p-1 rounded-full overflow-x-auto taskbar-scroll"
+          aria-label="Primary navigation"
+        >
+          {NAV_ITEMS.filter((item) => item.id !== 'settings').map((item) => {
             const isActive = activeTab === item.id;
+            const Icon = item.icon;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-[11.5px] font-semibold rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   isActive
                     ? 'holo-gloss-btn vsmart-chip-active text-white'
-                    : 'text-slate-300 hover:text-white hover:bg-white/8'
+                    : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
                 }`}
               >
-                {item.label}
+                <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{item.shortLabel}</span>
               </button>
             );
           })}
@@ -327,14 +368,12 @@ export function TopNav({
             <>
               <span className="text-[16px] font-extrabold tracking-tight font-display shrink-0">
                 <span className="text-white">VSmart</span>{' '}
-                <span className="bg-gradient-to-r from-[var(--vsmart-accent)] to-amber-300 bg-clip-text text-transparent">
-                  AI
-                </span>
+                <span className="vsmart-wordmark-gradient">AI</span>
               </span>
               <span className="h-4 w-px bg-[var(--vsmart-line)] shrink-0 hidden xl:block" aria-hidden="true" />
             </>
           )}
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-[var(--vsmart-line)]/80 text-[11px] font-semibold text-[var(--vsmart-accent-text)] truncate tracking-[0.02em]">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-[var(--vsmart-border)]/65 text-[11px] font-semibold text-[var(--vsmart-accent-text)] truncate tracking-[0.02em]">
             <span
               aria-hidden="true"
               className="w-1.5 h-1.5 rounded-full bg-[var(--vsmart-accent)] shadow-[0_0_8px_var(--vsmart-accent)] shrink-0"
@@ -346,7 +385,7 @@ export function TopNav({
               type="button"
               onClick={onOpenCommandPalette}
               title="Quick Commands (Ctrl+K)"
-              className="hidden 2xl:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.035] hover:bg-white/[0.08] border border-[var(--vsmart-line)] hover:border-[var(--vsmart-border)] text-[11px] text-slate-300 hover:text-white transition-all cursor-pointer shrink-0"
+              className="hidden 2xl:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-[var(--vsmart-line)] hover:border-[var(--vsmart-border)] text-[11px] text-slate-300 hover:text-white transition-all cursor-pointer shrink-0"
             >
               <Search className="w-3 h-3 text-[var(--vsmart-accent)]" aria-hidden="true" />
               <span>Quick Command…</span>
@@ -359,7 +398,7 @@ export function TopNav({
       </div>
 
       {/* Zone 3: Unified Command Control Dock */}
-      <div className="flex items-center gap-1.5 xl:gap-2 shrink-0">
+      <div className="flex flex-nowrap items-center justify-between lg:justify-end gap-1.5 xl:gap-2 w-full lg:w-auto shrink-0">
         {/* Segmented Control Cluster: 3D Model Dropdown + Theme Color Dropdown + Mini Bar */}
         <div className="flex items-center gap-0.5 p-1 rounded-full bg-[var(--vsmart-surface-soft)] border border-[var(--vsmart-line)] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_4px_16px_-8px_rgba(0,0,0,0.65)]">
           {/* Hologram Model & Uploaded .GLB Library Dropdown */}
@@ -415,7 +454,7 @@ export function TopNav({
                 <div
                   role="listbox"
                   aria-label="3D Hologram models"
-                  className="vsmart-popover absolute right-0 top-[calc(100%+10px)] w-64 rounded-2xl overflow-hidden z-50"
+                  className="vsmart-popover absolute right-0 top-[calc(100%+10px)] w-64 max-w-[calc(100vw-1rem)] rounded-2xl overflow-hidden z-50"
                 >
                   <div className="p-2">
                     <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
@@ -530,10 +569,14 @@ export function TopNav({
                   {/* Animation Clip Selector (shown when active .GLB has multiple animations) */}
                   {activeCustomEntry && customGlbClipNames.length > 1 && onSelectClipIndex && (
                     <div className="border-t border-[var(--vsmart-line)] p-2">
-                      <label className="block px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <label
+                        htmlFor="glb-animation-clip-select"
+                        className="block px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+                      >
                         Animation Clip
                       </label>
                       <select
+                        id="glb-animation-clip-select"
                         aria-label="Select 3D animation clip"
                         value={activeClipIndex}
                         onChange={(e) => onSelectClipIndex(Number(e.target.value))}
@@ -555,6 +598,7 @@ export function TopNav({
                         type="button"
                         role="switch"
                         aria-checked={calmMode}
+                        aria-label="Toggle Low-GPU Calm Mode"
                         data-testid="topbar-calm-mode-toggle"
                         onClick={onToggleCalmMode}
                         className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${
@@ -658,7 +702,7 @@ export function TopNav({
                 <div
                   role="listbox"
                   aria-label="Color themes"
-                  className="vsmart-popover absolute right-0 top-[calc(100%+10px)] w-72 rounded-2xl overflow-hidden z-50"
+                  className="vsmart-popover absolute right-0 top-[calc(100%+10px)] w-72 max-w-[calc(100vw-1rem)] rounded-2xl overflow-hidden z-50"
                 >
                   <div className="px-3 py-2 border-b border-[var(--vsmart-line)] flex items-center justify-between bg-white/[0.02]">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white">
@@ -798,7 +842,7 @@ export function TopNav({
               <div
                 role="menu"
                 aria-label="Microphone controls"
-                className="vsmart-popover absolute right-0 top-[calc(100%+10px)] w-64 rounded-2xl overflow-hidden z-50"
+                className="vsmart-popover absolute right-0 top-[calc(100%+10px)] w-64 max-w-[calc(100vw-1rem)] rounded-2xl overflow-hidden z-50"
               >
                 {/* Mic Controls Header */}
                 <div className="px-3 py-2 border-b border-[var(--vsmart-line)] bg-white/[0.025]">
@@ -815,8 +859,9 @@ export function TopNav({
                   {onToggleMute && (
                     <button
                       type="button"
-                      role="menuitem"
-                      aria-pressed={privacyMuted}
+                      role="menuitemcheckbox"
+                      aria-checked={privacyMuted}
+                      aria-label={privacyMuted ? 'Unmute microphone' : 'Mute microphone'}
                       onClick={() => {
                         onToggleMute();
                         setMicMenuOpen(false);
@@ -945,6 +990,7 @@ export function TopNav({
             <>
               <Mic className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Start Listening</span>
+              <Play className="w-3 h-3 fill-current opacity-90" aria-hidden="true" />
             </>
           )}
         </button>

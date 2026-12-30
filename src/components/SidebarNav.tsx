@@ -205,23 +205,21 @@ export function SidebarNav({
             collapsed ? 'justify-center p-0.5' : 'gap-2.5 px-0.5 py-0.5 min-w-0 flex-1'
           }`}
         >
-          <div className="relative shrink-0 w-9 h-9 flex items-center justify-center rounded-xl bg-gradient-to-br from-[var(--vsmart-accent)]/20 via-white/[0.05] to-transparent border border-[var(--vsmart-border)]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_0_18px_-8px_var(--vsmart-shadow-a)]">
+          <div className="vsmart-logo-halo relative shrink-0 w-9.5 h-9.5 flex items-center justify-center rounded-full">
             <img
               src="/assets/aistudio/favicon_b8874ef5.png"
               alt="VSmart AI Logo"
-              className="w-6.5 h-6.5 object-contain drop-shadow-[0_0_10px_var(--vsmart-shadow-a)] group-hover:scale-105 transition-transform"
+              className="w-6.5 h-6.5 object-contain drop-shadow-[0_0_12px_var(--vsmart-shadow-a)] group-hover:scale-105 transition-transform"
             />
           </div>
           {!collapsed && (
             <div className="min-w-0">
               <div className="text-[17px] font-extrabold leading-none tracking-tight font-display flex items-center gap-1">
                 <span className="text-white">VSmart</span>
-                <span className="bg-gradient-to-r from-[var(--vsmart-accent)] to-amber-300 bg-clip-text text-transparent">
-                  AI
-                </span>
+                <span className="vsmart-wordmark-gradient">AI</span>
               </div>
-              <div className="text-[10px] tracking-[0.04em] vsmart-text-muted/90 mt-1 truncate">
-                Desktop Assistant
+              <div className="text-[9.5px] tracking-[0.03em] vsmart-text-muted/90 mt-1 truncate">
+                Smarter · Faster · Powerful
               </div>
             </div>
           )}

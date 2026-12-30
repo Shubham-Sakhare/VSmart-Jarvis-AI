@@ -662,19 +662,19 @@ export function HologramAvatar({
         onPointerLeave={handlePointerLeave}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
-        className="relative w-full h-full flex-1 min-h-[300px] sm:min-h-[360px] xl:min-h-[430px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vsmart-accent)] rounded-2xl overflow-visible cursor-grab active:cursor-grabbing"
+        className="relative w-full h-full flex-1 min-h-[188px] sm:min-h-[260px] lg:min-h-[360px] xl:min-h-[430px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vsmart-accent)] rounded-2xl overflow-visible cursor-grab active:cursor-grabbing"
         title="Click to talk · Drag 360° to rotate · Drop any .GLB/.GLTF model"
       >
-        {/* Theme-Synced + Electric Prismatic Neon Aurora Backdrop (Zero Bottom Stand) */}
+        {/* Theme-Synced + Electric Prismatic Neon Aurora Backdrop (Zero Hard Clipping) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden"
+          className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-visible"
         >
           <div
-            className={`absolute w-[310px] h-[310px] sm:w-[410px] sm:h-[410px] rounded-full blur-3xl transition-colors duration-500 ${themePalette.glowClass}`}
+            className={`absolute w-[190px] h-[190px] sm:w-[300px] sm:h-[300px] lg:w-[400px] lg:h-[400px] rounded-full blur-3xl transition-colors duration-500 ${themePalette.glowClass}`}
           />
-          <div className="vsmart-holo-electric-aurora absolute w-[250px] h-[250px] sm:w-[340px] sm:h-[340px] rounded-full blur-[64px]" />
-          <div className="vsmart-holo-electric-ring absolute w-[268px] h-[268px] sm:w-[356px] sm:h-[356px] rounded-full opacity-55" />
+          <div className="vsmart-holo-electric-aurora absolute w-[155px] h-[155px] sm:w-[250px] sm:h-[250px] lg:w-[330px] lg:h-[330px] rounded-full blur-[54px]" />
+          <div className="vsmart-holo-electric-ring absolute w-[166px] h-[166px] sm:w-[264px] sm:h-[264px] lg:w-[348px] lg:h-[348px] rounded-full opacity-55" />
         </div>
 
         {/* Isolated Empty WebGL Mount Container */}

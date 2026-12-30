@@ -206,7 +206,7 @@ async function gmailFetchJson<T>(
     headers: {
       Authorization: `Bearer ${accessToken}`,
       ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(init?.headers ?? {}),
+      ...init?.headers,
     },
   });
   if (res.status === 401 || res.status === 403) {

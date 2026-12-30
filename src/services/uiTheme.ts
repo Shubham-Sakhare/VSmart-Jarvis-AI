@@ -42,13 +42,13 @@ export const UI_THEME_HEX: Record<
 > = {
   // ── Single Neon Themes (6) ──
   cyber_cyan: {
-    primary: 0x00f2ff,
-    secondary: 0x38bdf8,
-    accent: 0x818cf8,
-    spark: 0x28ffda,
-    primaryCss: '#00f2ff',
-    secondaryCss: '#818cf8',
-    glowClass: 'bg-cyan-400/20',
+    primary: 0x00e5ff,
+    secondary: 0x4f6bff,
+    accent: 0xc04bff,
+    spark: 0x67f8ff,
+    primaryCss: '#00e5ff',
+    secondaryCss: '#c04bff',
+    glowClass: 'bg-cyan-400/24',
   },
   neon_blue: {
     primary: 0x3b82f6,

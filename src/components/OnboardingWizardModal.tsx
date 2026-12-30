@@ -143,7 +143,7 @@ export function OnboardingWizardModal({
         </div>
 
         {/* Step Body */}
-        <div className="p-6 space-y-5 min-h-[290px]">
+        <div className="p-4 sm:p-6 space-y-4 sm:space-y-5 min-h-[240px] sm:min-h-[290px] overflow-y-auto">
           {step === 1 && (
             <div className="space-y-4">
               <div className="p-4 rounded-xl bg-white/[0.04] border border-[var(--vsmart-line)] flex items-start gap-3">

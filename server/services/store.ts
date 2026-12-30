@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {
@@ -275,13 +276,21 @@ export function ensureInitialized(): void {
   }
 }
 
+let storeCache: { mtimeMs: number; size: number; data: StoreSchema } | null = null;
+
 export function readStore(): StoreSchema {
   ensureInitialized();
   try {
+    const stat = fs.statSync(STORE_PATH);
+    if (storeCache && storeCache.mtimeMs === stat.mtimeMs && storeCache.size === stat.size) {
+      const cloned = structuredClone(storeCache.data);
+      cloned.pendingConfirmations = pruneExpiredPendingConfirmations(cloned.pendingConfirmations);
+      return cloned;
+    }
     const raw = fs.readFileSync(STORE_PATH, 'utf8');
     const parsed = JSON.parse(raw) as Partial<StoreSchema>;
     const defaults = createInitialStore();
-    return {
+    const hydrated: StoreSchema = {
       settings: {
         ai: { ...defaults.settings.ai, ...parsed.settings?.ai },
         voice: { ...defaults.settings.voice, ...parsed.settings?.voice },
@@ -298,8 +307,10 @@ export function readStore(): StoreSchema {
           ? parsed.routines
           : defaults.routines,
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
-      pendingConfirmations: parsed.pendingConfirmations ?? {},
+      pendingConfirmations: pruneExpiredPendingConfirmations(parsed.pendingConfirmations ?? {}),
     };
+    storeCache = { mtimeMs: stat.mtimeMs, size: stat.size, data: structuredClone(hydrated) };
+    return hydrated;
   } catch {
     const fallback = createInitialStore();
     writeStore(fallback);
@@ -307,16 +318,73 @@ export function readStore(): StoreSchema {
   }
 }
 
+export const PENDING_CONFIRMATION_TTL_MS = 15 * 60 * 1000; // 15 minutes
+export const MAX_PENDING_CONFIRMATIONS = 50;
+
+/**
+ * Drops expired confirmation entries and caps total retained confirmations so the store never bloats.
+ */
+export function pruneExpiredPendingConfirmations(
+  map: Record<string, PendingConfirmation>,
+  nowMs: number = Date.now(),
+  ttlMs: number = PENDING_CONFIRMATION_TTL_MS,
+  maxEntries: number = MAX_PENDING_CONFIRMATIONS
+): Record<string, PendingConfirmation> {
+  const fresh: Array<[string, PendingConfirmation, number]> = [];
+  for (const [id, entry] of Object.entries(map)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const createdMs = Date.parse(entry.createdAt);
+    if (!Number.isFinite(createdMs)) continue;
+    if (nowMs - createdMs > ttlMs) continue;
+    fresh.push([id, entry, createdMs]);
+  }
+  if (fresh.length > maxEntries) {
+    fresh.sort((a, b) => b[2] - a[2]);
+    fresh.length = maxEntries;
+  }
+  const result: Record<string, PendingConfirmation> = {};
+  for (const [id, entry] of fresh) {
+    result[id] = entry;
+  }
+  return result;
+}
+
 export function writeStore(next: StoreSchema): void {
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tempPath = `${STORE_PATH}.tmp`;
-  fs.writeFileSync(tempPath, JSON.stringify(next, null, 2), 'utf8');
-  fs.renameSync(tempPath, STORE_PATH);
+  next.pendingConfirmations = pruneExpiredPendingConfirmations(next.pendingConfirmations ?? {});
+  const tempPath = `${STORE_PATH}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`;
+  try {
+    fs.writeFileSync(tempPath, JSON.stringify(next, null, 2), 'utf8');
+    fs.renameSync(tempPath, STORE_PATH);
+    const stat = fs.statSync(STORE_PATH);
+    storeCache = { mtimeMs: stat.mtimeMs, size: stat.size, data: structuredClone(next) };
+  } catch (err) {
+    storeCache = null;
+    try {
+      if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
+    } catch {
+      // Ignore cleanup error
+    }
+    throw err;
+  }
+}
+
+function resolveRealpathOfDeepestExistingAncestor(targetPath: string): string {
+  const missingSegments: string[] = [];
+  let cursor = targetPath;
+  while (!fs.existsSync(cursor)) {
+    const parent = path.dirname(cursor);
+    if (parent === cursor) break;
+    missingSegments.unshift(path.basename(cursor));
+    cursor = parent;
+  }
+  const realBase = fs.existsSync(cursor) ? fs.realpathSync(cursor) : cursor;
+  return missingSegments.length > 0 ? path.join(realBase, ...missingSegments) : realBase;
 }
 
 /**
  * Strictly confines all file tool operations inside WORKSPACE_ROOT.
- * Rejects path traversal (..), absolute escapes, and null bytes.
+ * Rejects path traversal (..), absolute escapes, null bytes, and symlink escapes.
  */
 export function resolveSandboxPath(relativePath: string): { ok: true; absPath: string; relPath: string } | { ok: false; error: string } {
   ensureInitialized();
@@ -331,6 +399,24 @@ export function resolveSandboxPath(relativePath: string): { ok: true; absPath: s
     return {
       ok: false,
       error: `Security policy blocked path "${relativePath}": access is restricted to the approved VSmart workspace.`,
+    };
+  }
+
+  // Symlink escape guard: resolve realpath of the deepest existing ancestor and verify containment
+  try {
+    const realRoot = fs.realpathSync(WORKSPACE_ROOT);
+    const realCandidate = resolveRealpathOfDeepestExistingAncestor(candidate);
+    const realRel = path.relative(realRoot, realCandidate);
+    if (realRel.startsWith('..') || path.isAbsolute(realRel)) {
+      return {
+        ok: false,
+        error: `Security policy blocked symlink escape for "${relativePath}": target lies outside the approved VSmart workspace.`,
+      };
+    }
+  } catch {
+    return {
+      ok: false,
+      error: `Security policy could not verify real path for "${relativePath}".`,
     };
   }
 

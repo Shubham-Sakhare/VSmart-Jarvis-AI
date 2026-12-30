@@ -227,19 +227,19 @@ export function HoloWaveform({
         phase,
         0.28,
         mainGrad,
-        2.15,
-        hexToRgba(palette.primary, 0.92),
-        12
+        2.45,
+        hexToRgba(palette.primary, 0.96),
+        16
       );
 
       // Hot-white specular filament riding right along the hero crest
       const coreGrad = ctx.createLinearGradient(0, 0, w, 0);
       coreGrad.addColorStop(0, 'rgba(255,255,255,0)');
-      coreGrad.addColorStop(0.28, 'rgba(255,255,255,0.62)');
-      coreGrad.addColorStop(0.5, 'rgba(255,255,255,0.92)');
-      coreGrad.addColorStop(0.72, 'rgba(255,255,255,0.62)');
+      coreGrad.addColorStop(0.28, 'rgba(255,255,255,0.70)');
+      coreGrad.addColorStop(0.5, 'rgba(255,255,255,0.96)');
+      coreGrad.addColorStop(0.72, 'rgba(255,255,255,0.70)');
       coreGrad.addColorStop(1, 'rgba(255,255,255,0)');
-      drawRibbon(w, midY, maxAmp, 2.6, phase, 0.28, coreGrad, 0.9, hexToRgba(palette.primary, 0.6), 4);
+      drawRibbon(w, midY, maxAmp, 2.6, phase, 0.28, coreGrad, 1.05, hexToRgba(palette.primary, 0.72), 6);
 
       // Traveling plasma sparkle beads gliding along the hero wave
       const sparkCount = st.isListening || st.isSpeaking || st.isThinking ? 3 : 2;
@@ -253,13 +253,13 @@ export function HoloWaveform({
           env;
         const sx = t * w;
         const sy = midY + yOff;
-        const r = 1.6 + smoothEnergy * 1.3;
+        const r = 2.0 + smoothEnergy * 1.45;
         ctx.save();
         ctx.beginPath();
         ctx.arc(sx, sy, r, 0, Math.PI * 2);
         ctx.fillStyle = '#ffffff';
-        ctx.shadowColor = hexToRgba(palette.primary, 1);
-        ctx.shadowBlur = 10;
+        ctx.shadowColor = hexToRgba(i % 2 === 0 ? palette.primary : palette.accent, 1);
+        ctx.shadowBlur = 14;
         ctx.fill();
         ctx.restore();
       }
@@ -277,7 +277,7 @@ export function HoloWaveform({
   return (
     <div
       data-testid="holo-live-waveform"
-      className="mt-2.5 h-8 w-full relative flex items-center justify-center overflow-hidden rounded-lg"
+      className="h-10 sm:h-11 w-full relative flex items-center justify-center overflow-hidden rounded-lg"
       aria-hidden="true"
     >
       <canvas ref={canvasRef} className="w-full h-full block" />

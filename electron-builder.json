@@ -2,7 +2,7 @@
   "appId": "com.vsmart.ai.desktop",
   "productName": "VSmart AI",
   "copyright": "Copyright © 2026 VSmart AI",
-  "asar": false,
+  "asar": true,
   "directories": {
     "output": "release"
   },
@@ -20,7 +20,7 @@
         "arch": ["x64"]
       }
     ],
-    "icon": "public/assets/aistudio/favicon_b8874ef5.png",
+    "icon": "public/assets/vsmart-icon.ico",
     "artifactName": "VSmart-AI-Setup-${version}.exe"
   },
   "nsis": {
@@ -30,6 +30,7 @@
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
     "shortcutName": "VSmart AI",
-    "deleteAppDataOnUninstall": false
+    "deleteAppDataOnUninstall": false,
+    "include": "installer.nsh"
   }
 }

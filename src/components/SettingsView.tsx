@@ -20,6 +20,8 @@ import { STUDIO_VOICE_OPTIONS } from '../services/ttsEngine.ts';
 import { applyVoicePreset, detectMatchingPreset, VOICE_PRESETS } from '../services/voicePresets.ts';
 import { UI_THEME_OPTIONS, type VsmartUiTheme } from '../services/uiTheme.ts';
 import type { ClientLicenseStatus } from './LicenseGateModal.tsx';
+import { BackupRestoreSection } from './BackupRestoreSection.tsx';
+import { GeminiApiKeySection } from './GeminiApiKeySection.tsx';
 
 interface SoftwareUpdateStatusClient {
   currentVersion: string;
@@ -255,6 +257,9 @@ export function SettingsView({
           </button>
         </div>
 
+        {/* Local Gemini API Key Setup (saved in AppData/.env, applies immediately) */}
+        <GeminiApiKeySection />
+
         {/* Neon Color Theme Switcher */}
         {onChangeUiTheme && (
           <section className="p-5 rounded-2xl holo-neon-card space-y-4">
@@ -287,6 +292,7 @@ export function SettingsView({
                             type="button"
                             onClick={() => onChangeUiTheme(opt.id)}
                             aria-pressed={selected}
+                            aria-label={`Select ${opt.label} theme`}
                             className={`flex items-center gap-3 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                               selected
                                 ? 'bg-white/10 border-[var(--vsmart-border)] shadow-[0_0_20px_-6px_var(--vsmart-shadow-a)]'
@@ -677,12 +683,13 @@ export function SettingsView({
               </select>
             </label>
 
-            <label className="block space-y-1.5">
+            <div className="block space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span className="font-medium vsmart-text-muted">Speaking Rate</span>
+                <label htmlFor="settings-speech-rate" className="font-medium vsmart-text-muted">Speaking Rate</label>
                 <span className="font-mono tabular-nums text-white">{draft.tts.speechRate.toFixed(2)}x</span>
               </div>
               <input
+                id="settings-speech-rate"
                 type="range"
                 min={0.75}
                 max={1.45}
@@ -693,7 +700,7 @@ export function SettingsView({
                 }
                 className="w-full accent-[var(--vsmart-accent)]"
               />
-            </label>
+            </div>
           </div>
 
           <label className="inline-flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
@@ -834,14 +841,14 @@ export function SettingsView({
                 value={licenseEmailInput}
                 onChange={(e) => setLicenseEmailInput(e.target.value)}
                 placeholder="VTechEasy Email (e.g. you@gmail.com)"
-                className="vsmart-input flex-1 min-w-[190px] px-3 py-2 text-xs rounded-xl"
+                className="vsmart-input w-full sm:w-auto sm:flex-1 min-w-0 sm:min-w-[190px] px-3 py-2 text-xs rounded-xl"
               />
               <input
                 type="text"
                 value={licenseKeyInput}
                 onChange={(e) => setLicenseKeyInput(e.target.value.toUpperCase())}
                 placeholder="D94D-E66D-99D8-C74C"
-                className="vsmart-input flex-1 min-w-[200px] px-3 py-2 text-xs font-mono uppercase rounded-xl"
+                className="vsmart-input w-full sm:w-auto sm:flex-1 min-w-0 sm:min-w-[200px] px-3 py-2 text-xs font-mono uppercase rounded-xl"
               />
               <button
                 type="button"
@@ -882,7 +889,7 @@ export function SettingsView({
                   value={demoCustomerEmail}
                   onChange={(e) => setDemoCustomerEmail(e.target.value)}
                   placeholder="buyer@example.com"
-                  className="vsmart-input flex-1 min-w-[190px] px-3 py-2 text-xs rounded-xl"
+                  className="vsmart-input w-full sm:w-auto sm:flex-1 min-w-0 sm:min-w-[190px] px-3 py-2 text-xs rounded-xl"
                 />
                 <select
                   value={demoPlan}
@@ -1008,6 +1015,8 @@ export function SettingsView({
             </div>
           )}
         </section>
+
+        <BackupRestoreSection />
       </form>
     </div>
   );

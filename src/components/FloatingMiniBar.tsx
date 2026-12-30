@@ -72,12 +72,12 @@ export function FloatingMiniBar({
 
   return (
     <div
-      className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[min(700px,calc(100vw-1.5rem))]"
+      className="fixed top-[max(0.75rem,env(safe-area-inset-top))] sm:top-4 left-1/2 -translate-x-1/2 z-50 w-[min(700px,calc(100vw-1rem))] sm:w-[min(700px,calc(100vw-1.5rem))]"
       role="region"
       aria-label="VSmart Floating Mini Voice Bar"
     >
-      <div className="rounded-2xl vsmart-popover p-3 space-y-2">
-        <form onSubmit={handleSubmit} className="flex items-center gap-2">
+      <div className="rounded-2xl vsmart-popover p-2.5 sm:p-3 space-y-2">
+        <form onSubmit={handleSubmit} className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2">
           {/* Live Voice Trigger */}
           <button
             type="button"

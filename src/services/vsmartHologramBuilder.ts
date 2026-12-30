@@ -229,15 +229,6 @@ export function buildVSmartHologramRig(maxAnisotropy: number): VSmartHologramRig
     })
   );
 
-  const pedestalMat = trackMat(
-    new THREE.MeshPhysicalMaterial({
-      color: 0x0d1b44,
-      metalness: 0.85,
-      roughness: 0.28,
-      clearcoat: 0.5,
-    })
-  );
-
   const pedestalCoreMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: 0x67f8ff,

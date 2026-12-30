@@ -190,7 +190,7 @@ export function ScreenshotModal({
         />
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {captureNote && (
             <div className="px-4 py-3 rounded-xl bg-amber-950/45 border border-amber-500/35 text-xs text-amber-200 leading-relaxed">
               {captureNote}

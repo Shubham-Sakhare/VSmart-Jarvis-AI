@@ -35,108 +35,18 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import type { AssistantStatus } from '../../shared/types.ts';
-
-interface ProjectSummary {
-  name: string;
-  relPath: string;
-  fileCount: number;
-  hasHtmlPreview: boolean;
-  hasTests: boolean;
-  entryScript: string | null;
-  modifiedAt: string;
-}
-
-interface ProjectFileNode {
-  name: string;
-  path: string;
-  workspacePath: string;
-  sizeBytes: number;
-  extension: string;
-  modifiedAt: string;
-}
-
-interface ProjectRunResult {
-  ok: boolean;
-  mode: 'node' | 'tsx' | 'syntax_check' | 'tests';
-  entryFile?: string;
-  exitCode: number;
-  stdout: string;
-  stderr: string;
-  durationMs: number;
-  checks?: Array<{ file: string; ok: boolean; error?: string }>;
-  testFiles?: string[];
-}
-
-interface CodeSearchMatch {
-  file: string;
-  line: number;
-  snippet: string;
-}
-
-interface AuditFinding {
-  file: string;
-  line: number;
-  severity: 'error' | 'warning' | 'info';
-  category: 'syntax' | 'security' | 'logic' | 'asset' | 'quality';
-  message: string;
-}
-
-interface CodebaseAuditReport {
-  projectName: string;
-  ok: boolean;
-  totalFiles: number;
-  totalLines: number;
-  errorCount: number;
-  warningCount: number;
-  languages: Record<string, number>;
-  findings: AuditFinding[];
-  durationMs: number;
-}
-
-interface ProjectSnapshotMeta {
-  id: string;
-  projectName: string;
-  label: string;
-  createdAt: string;
-  fileCount: number;
-}
-
-interface FileDiffSummary {
-  path: string;
-  status: 'added' | 'removed' | 'modified' | 'unchanged';
-  beforeLines: number;
-  afterLines: number;
-  diffLines: Array<{ type: 'ctx' | 'add' | 'del'; text: string }>;
-}
-
-interface PreviewRuntimeError {
-  id: string;
-  level: string;
-  message: string;
-  source: string;
-  line: number;
-  timestamp: string;
-}
-
-interface CodeStudioViewProps {
-  initialProjectName?: string | null;
-  refreshTick: number;
-  isAiStreaming: boolean;
-  voiceActive?: boolean;
-  privacyMuted?: boolean;
-  status?: AssistantStatus;
-  interimTranscript?: string;
-  latestAssistantReply?: string;
-  onToggleVoice?: () => void;
-  onCancelStreaming?: () => void;
-  onProjectSelected?: (name: string) => void;
-  onOpenInBrowser?: (projectName: string) => void;
-  onOpenInEditorChooser?: (projectName: string, hasHtmlPreview: boolean) => void;
-  onAskAiToBuild: (prompt: string) => void;
-}
-
-const MAX_IMPORT_FILE_BYTES = 200_000;
+import {
+  MAX_IMPORT_FILE_BYTES,
+  type CodebaseAuditReport,
+  type CodeSearchMatch,
+  type CodeStudioViewProps,
+  type FileDiffSummary,
+  type PreviewRuntimeError,
+  type ProjectFileNode,
+  type ProjectRunResult,
+  type ProjectSnapshotMeta,
+  type ProjectSummary,
+} from './codeStudio/types.ts';
 
 export function CodeStudioView({
   initialProjectName,
@@ -764,7 +674,7 @@ export function CodeStudioView({
   const latestPreviewError = previewErrors[0] ?? null;
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden px-4 sm:px-6 py-3.5 gap-3">
+    <div className="flex-1 min-h-0 flex flex-col overflow-y-auto lg:overflow-hidden px-3 sm:px-6 py-3 lg:py-3.5 gap-3">
       {/* Hidden multi-file / bundle importer */}
       <input
         ref={importInputRef}
@@ -800,7 +710,7 @@ export function CodeStudioView({
                 setConfirmDeleteProject(false);
                 setConfirmDeleteFile(null);
               }}
-              className="px-3 py-1.5 text-xs font-semibold rounded-xl vsmart-input cursor-pointer min-w-[175px]"
+              className="px-3 py-1.5 text-xs font-semibold rounded-xl vsmart-input cursor-pointer min-w-[140px] sm:min-w-[175px] max-w-full"
             >
               {projects.length === 0 && <option value="">No projects yet</option>}
               {projects.map((p) => (
@@ -978,7 +888,7 @@ export function CodeStudioView({
               value={newProjectName}
               onChange={(e) => setNewProjectName(e.target.value)}
               placeholder="Project slug (e.g. expense-tracker)"
-              className="flex-1 min-w-[180px] px-3 py-1.5 text-xs rounded-lg vsmart-input"
+              className="flex-1 min-w-0 sm:min-w-[180px] px-3 py-1.5 text-xs rounded-lg vsmart-input"
             />
             <select
               value={newProjectTemplate}
@@ -1192,9 +1102,9 @@ export function CodeStudioView({
       </div>
 
       {/* Main 3-Pane IDE Workspace */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_minmax(340px,1fr)] gap-3 overflow-hidden">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_minmax(340px,1fr)] gap-3 overflow-visible lg:overflow-hidden">
         {/* Pane 1: Files & Codebase Search */}
-        <aside className="rounded-2xl holo-neon-card flex flex-col min-h-0 overflow-hidden">
+        <aside className="rounded-2xl holo-neon-card flex flex-col min-h-[220px] lg:min-h-0 overflow-hidden">
           <div className="flex items-center justify-between gap-1.5 px-2.5 py-2 border-b border-[var(--vsmart-line)] shrink-0">
             <div className="flex items-center gap-1 p-0.5 rounded-full bg-black/25 border border-[var(--vsmart-line)]">
               <button
@@ -1371,7 +1281,7 @@ export function CodeStudioView({
         </aside>
 
         {/* Pane 2: Code Editor */}
-        <section className="rounded-2xl holo-neon-card flex flex-col min-h-0 overflow-hidden">
+        <section className="rounded-2xl holo-neon-card flex flex-col min-h-[320px] lg:min-h-0 overflow-hidden">
           <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-[var(--vsmart-line)] shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-xs font-mono font-semibold text-white truncate">
@@ -1430,7 +1340,7 @@ export function CodeStudioView({
         </section>
 
         {/* Pane 3: Live Sandboxed Preview · Console · Audit · Snapshot History & Undo */}
-        <section className="rounded-2xl holo-neon-card flex flex-col min-h-0 overflow-hidden">
+        <section className="rounded-2xl holo-neon-card flex flex-col min-h-[380px] lg:min-h-0 overflow-hidden">
           <div className="flex items-center justify-between gap-1.5 px-2.5 py-2 border-b border-[var(--vsmart-line)] shrink-0">
             <div className="flex items-center gap-0.5 p-0.5 rounded-full bg-black/25 border border-[var(--vsmart-line)] overflow-x-auto">
               <button
@@ -1550,7 +1460,7 @@ export function CodeStudioView({
                     sandbox="allow-scripts allow-forms allow-modals"
                     className={`border-0 bg-white transition-all ${
                       previewViewport === 'mobile'
-                        ? 'w-[375px] h-[94%] rounded-2xl shadow-2xl border border-[var(--vsmart-border)]'
+                        ? 'w-full max-w-[375px] h-[94%] rounded-2xl shadow-2xl border border-[var(--vsmart-border)]'
                         : 'w-full h-full'
                     }`}
                   />

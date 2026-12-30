@@ -79,6 +79,13 @@ const CATASTROPHIC_COMMAND_PATTERNS: Array<{ re: RegExp; reason: string }> = [
   { re: /:\(\)\s*\{\s*:\|:&\s*\};:/, reason: 'Blocked fork-bomb pattern.' },
   { re: /\breg\s+delete\s+hklm/i, reason: 'Blocked dangerous Windows registry deletion.' },
   { re: /\b(?:curl|wget)\b[^|]*\|\s*(?:sh|bash|powershell|pwsh|cmd)/i, reason: 'Blocked remote pipe-to-shell execution.' },
+  { re: /\b(?:powershell|pwsh)(?:\.exe)?\b.*(?:\s-enc\b|\s-encodedcommand\b)/i, reason: 'Blocked encoded PowerShell command execution.' },
+  { re: /\b(?:invoke-expression|iex)\s*\(/i, reason: 'Blocked dynamic PowerShell code execution (IEX).' },
+  { re: /\bremove-item\b.*-recurse.*-force\s+(?:[a-z]:\\|\/|~|\$home)/i, reason: 'Blocked destructive recursive PowerShell deletion.' },
+  { re: /\bcertutil\b.*-urlcache/i, reason: 'Blocked certutil remote download execution.' },
+  { re: /\bchmod\s+-r\s+777\s+\/\s*(?:$|[;&|])/i, reason: 'Blocked recursive root permission wipe.' },
+  { re: /\bdd\s+if=.*of=\/dev\//i, reason: 'Blocked raw block-device write command.' },
+  { re: /\/dev\/(?:tcp|udp)\//i, reason: 'Blocked potential reverse-shell network redirect.' },
 ];
 
 function normalizeLocalTarget(input: { url?: string; port?: number }):

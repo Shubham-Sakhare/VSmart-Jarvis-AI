@@ -1,4 +1,8 @@
-import * as cheerio from 'cheerio';
+import {
+  parseDuckDuckGoResults,
+  parseRssItems,
+  stripHtmlToText,
+} from './tools/htmlText.ts';
 import { getGeminiClient, isGeminiConfigured } from './geminiClient.ts';
 
 export interface WebSearchLink {
@@ -108,21 +112,15 @@ export async function searchGoogleNewsRss(query: string): Promise<LiveWebSearchR
   const xml = await fetchTextWithTimeout(url, 'application/rss+xml, application/xml, text/xml');
   if (!xml) return null;
 
-  const $ = cheerio.load(xml, { xmlMode: true });
+  const parsedItems = parseRssItems(xml, 8);
   const items: Array<{ title: string; source: string; pubDate: string; uri: string }> = [];
 
-  $('item').each((_idx, el) => {
-    if (items.length >= 8) return false;
-    const title = $(el).find('title').first().text().trim();
-    const rawLink = $(el).find('link').first().text().trim();
-    const source = $(el).find('source').first().text().trim();
-    const pubDate = $(el).find('pubDate').first().text().trim();
-    const safeUrl = extractSafeHttpUrl(rawLink);
-    if (title && safeUrl) {
-      items.push({ title, source, pubDate, uri: safeUrl });
+  for (const item of parsedItems) {
+    const safeUrl = extractSafeHttpUrl(item.link);
+    if (item.title && safeUrl) {
+      items.push({ title: item.title, source: item.source, pubDate: item.pubDate, uri: safeUrl });
     }
-    return undefined;
-  });
+  }
 
   if (items.length === 0) return null;
 
@@ -147,21 +145,15 @@ export async function searchDuckDuckGoHtml(query: string): Promise<LiveWebSearch
   const html = await fetchTextWithTimeout(url, 'text/html');
   if (!html) return null;
 
-  const $ = cheerio.load(html);
+  const parsed = parseDuckDuckGoResults(html, 6);
   const results: Array<{ title: string; snippet: string; uri: string }> = [];
 
-  $('.result').each((_idx, el) => {
-    if (results.length >= 6) return false;
-    const anchor = $(el).find('a.result__a').first();
-    const title = anchor.text().trim();
-    const href = anchor.attr('href') || '';
-    const snippet = $(el).find('.result__snippet').first().text().replace(/\s+/g, ' ').trim();
-    const safeUrl = extractSafeHttpUrl(href);
-    if (title && safeUrl) {
-      results.push({ title, snippet, uri: safeUrl });
+  for (const entry of parsed) {
+    const safeUrl = extractSafeHttpUrl(entry.href);
+    if (entry.title && safeUrl) {
+      results.push({ title: entry.title, snippet: entry.snippet, uri: safeUrl });
     }
-    return undefined;
-  });
+  }
 
   if (results.length === 0) return null;
 
@@ -196,7 +188,7 @@ export async function searchWikipediaApi(query: string): Promise<LiveWebSearchRe
     if (hits.length === 0) return null;
 
     const lines = hits.map((h, idx) => {
-      const cleanSnippet = cheerio.load(`<span>${h.snippet}</span>`).text().replace(/\s+/g, ' ').trim();
+      const cleanSnippet = stripHtmlToText(h.snippet, 10_000);
       return `${idx + 1}. ${h.title}: ${cleanSnippet}`;
     });
 
@@ -224,7 +216,7 @@ async function tryWeatherLookup(query: string): Promise<LiveWebSearchResult | nu
     return null;
   }
   const cityMatch = query.match(
-    /(?:weather|temperature|forecast|मौसम|तापमान)\s*(?:in|of|at|for|का|की|में)?\s*([a-zA-Z\u0900-\u097F\s]{2,28})/i
+    /(?:weather|temperature|forecast|मौसम|तापमान)\s*(?:in|of|at|for|का|की|में)?\s*([a-zA-Z\u0900-\u097F\s]{2,28})/iu
   );
   const rawCity = cityMatch?.[1]
     ?.replace(/\b(today|now|tomorrow|please|tell|me|kaisa|hai|batao)\b|आज|अभी|कैसा|है|बताओ|दिखाओ/gi, '')

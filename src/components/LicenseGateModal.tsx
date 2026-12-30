@@ -138,7 +138,7 @@ export function LicenseGateModal({
       aria-labelledby="vsmart-license-gate-title"
       className="fixed inset-0 z-50 vsmart-cosmic-bg/95 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto"
     >
-      <div className="w-full max-w-lg rounded-3xl vsmart-popover p-6 sm:p-8 space-y-5 relative shadow-2xl">
+      <div className="w-full max-w-lg rounded-3xl vsmart-popover p-4 sm:p-8 space-y-4 sm:space-y-5 relative shadow-2xl overflow-y-auto max-h-[calc(100dvh-1.5rem)]">
         {isPreviewMode && onClosePreview && (
           <button
             type="button"

@@ -25,27 +25,20 @@ if not exist ".env" (
   )
 )
 
-echo [1/3] Installing project dependencies...
-call npm install
+echo [1/2] Installing project dependencies (npm ci)...
+if exist "package-lock.json" (
+  call npm ci
+) else (
+  call npm install
+)
 if errorlevel 1 (
-  echo [ERROR] npm install failed. Check your internet connection.
+  echo [ERROR] Dependency installation failed. Check your internet connection.
   pause
   exit /b 1
 )
 
 echo.
-echo [2/3] Ensuring Electron and electron-builder are installed...
-if not exist "node_modules\electron" (
-  call npm install -D electron electron-builder
-  if errorlevel 1 (
-    echo [ERROR] Failed to install electron / electron-builder.
-    pause
-    exit /b 1
-  )
-)
-
-echo.
-echo [3/3] Building VSmart AI Windows Installer (.exe)...
+echo [2/2] Building VSmart AI Windows Installer (.exe)...
 call npm run dist:win
 if errorlevel 1 (
   echo [ERROR] Windows build failed. Review the error above.
@@ -53,10 +46,13 @@ if errorlevel 1 (
   exit /b 1
 )
 
+for /f "usebackq delims=" %%v in (`node -p "require('./package.json').version"`) do set "APP_VERSION=%%v"
+if not defined APP_VERSION set "APP_VERSION=1.0.2"
+
 echo.
 echo ========================================================
 echo   SUCCESS! Installer is ready inside the release folder:
-echo   release\VSmart-AI-Setup-1.0.0.exe
+echo   release\VSmart-AI-Setup-%APP_VERSION%.exe
 echo ========================================================
 echo.
 

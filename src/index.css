@@ -7,52 +7,52 @@
     --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-    /* Default Theme: Cyber Cyan (Obsidian Sapphire + Electric Cyan / Azure / Soft Indigo) */
-    --vsmart-bg-base: #030712;
-    --vsmart-bg-top: #04091a;
-    --vsmart-bg-mid: #061126;
-    --vsmart-bg-bot: #030714;
+    /* Default Theme: Cyber Neon (Deep Midnight Indigo + Electric Cyan / Royal Blue / Neon Violet) */
+    --vsmart-bg-base: #020412;
+    --vsmart-bg-top: #04071d;
+    --vsmart-bg-mid: #080d2d;
+    --vsmart-bg-bot: #030416;
 
-    --vsmart-glow-a: rgba(34, 211, 238, 0.20);
-    --vsmart-glow-b: rgba(59, 130, 246, 0.16);
-    --vsmart-glow-c: rgba(99, 102, 241, 0.13);
-    --vsmart-glow-d: rgba(14, 165, 233, 0.14);
-    --vsmart-glow-e: rgba(129, 140, 248, 0.12);
-    --vsmart-glow-f: rgba(56, 189, 248, 0.13);
+    --vsmart-glow-a: rgba(0, 212, 255, 0.28);
+    --vsmart-glow-b: rgba(79, 70, 229, 0.26);
+    --vsmart-glow-c: rgba(192, 38, 211, 0.20);
+    --vsmart-glow-d: rgba(14, 165, 233, 0.20);
+    --vsmart-glow-e: rgba(168, 85, 247, 0.22);
+    --vsmart-glow-f: rgba(99, 102, 241, 0.22);
 
-    --vsmart-card-a: rgba(10, 24, 52, 0.78);
-    --vsmart-card-b: rgba(5, 13, 30, 0.88);
-    --vsmart-card-c: rgba(11, 20, 48, 0.86);
+    --vsmart-card-a: rgba(11, 18, 52, 0.80);
+    --vsmart-card-b: rgba(6, 10, 32, 0.90);
+    --vsmart-card-c: rgba(19, 12, 50, 0.88);
 
-    --vsmart-surface-soft: rgba(6, 18, 40, 0.68);
-    --vsmart-surface-elevated: rgba(8, 22, 48, 0.92);
-    --vsmart-header-a: rgba(5, 12, 28, 0.92);
-    --vsmart-header-b: rgba(8, 18, 40, 0.90);
-    --vsmart-sidebar-a: rgba(5, 13, 32, 0.95);
-    --vsmart-sidebar-b: rgba(4, 10, 24, 0.97);
-    --vsmart-sidebar-c: rgba(7, 13, 34, 0.98);
+    --vsmart-surface-soft: rgba(9, 14, 42, 0.72);
+    --vsmart-surface-elevated: rgba(10, 16, 48, 0.94);
+    --vsmart-header-a: rgba(6, 10, 30, 0.92);
+    --vsmart-header-b: rgba(14, 12, 42, 0.90);
+    --vsmart-sidebar-a: rgba(6, 10, 30, 0.96);
+    --vsmart-sidebar-b: rgba(5, 8, 24, 0.97);
+    --vsmart-sidebar-c: rgba(13, 10, 36, 0.98);
 
     --vsmart-accent: #22d3ee;
-    --vsmart-accent-2: #3b82f6;
-    --vsmart-accent-3: #818cf8;
-    --vsmart-accent-text: #a5f3fc;
-    --vsmart-muted-text: rgba(186, 230, 253, 0.72);
-    --vsmart-line: rgba(103, 232, 249, 0.18);
-    --vsmart-border: rgba(56, 189, 248, 0.28);
-    --vsmart-btn-soft-bg: rgba(14, 165, 233, 0.16);
-    --vsmart-btn-soft-hover: rgba(34, 211, 238, 0.26);
+    --vsmart-accent-2: #4f6bff;
+    --vsmart-accent-3: #b04bff;
+    --vsmart-accent-text: #bae6fd;
+    --vsmart-muted-text: rgba(191, 219, 254, 0.76);
+    --vsmart-line: rgba(96, 165, 250, 0.24);
+    --vsmart-border: rgba(129, 140, 248, 0.42);
+    --vsmart-btn-soft-bg: rgba(56, 189, 248, 0.14);
+    --vsmart-btn-soft-hover: rgba(99, 102, 241, 0.28);
 
-    --vsmart-rim-a: rgba(34, 211, 238, 0.78);
-    --vsmart-rim-b: rgba(56, 189, 248, 0.52);
-    --vsmart-rim-c: rgba(59, 130, 246, 0.56);
-    --vsmart-rim-d: rgba(129, 140, 248, 0.66);
+    --vsmart-rim-a: rgba(34, 211, 238, 0.90);
+    --vsmart-rim-b: rgba(79, 107, 255, 0.72);
+    --vsmart-rim-c: rgba(139, 92, 246, 0.76);
+    --vsmart-rim-d: rgba(217, 70, 239, 0.80);
 
-    --vsmart-shadow-a: rgba(34, 211, 238, 0.44);
-    --vsmart-shadow-b: rgba(59, 130, 246, 0.36);
-    --vsmart-rail-a: rgba(34, 211, 238, 0.92);
-    --vsmart-rail-b: rgba(129, 140, 248, 0.85);
-    --vsmart-scrollbar: rgba(56, 189, 248, 0.24);
-    --vsmart-scrollbar-hover: rgba(34, 211, 238, 0.48);
+    --vsmart-shadow-a: rgba(34, 211, 238, 0.48);
+    --vsmart-shadow-b: rgba(168, 85, 247, 0.46);
+    --vsmart-rail-a: rgba(34, 211, 238, 0.96);
+    --vsmart-rail-b: rgba(217, 70, 239, 0.90);
+    --vsmart-scrollbar: rgba(99, 102, 241, 0.28);
+    --vsmart-scrollbar-hover: rgba(34, 211, 238, 0.56);
   }
 
   :root[data-vsmart-theme='royal_purple'] {
@@ -560,7 +560,63 @@
 
 .vsmart-dock-glow {
   background: linear-gradient(90deg, var(--vsmart-accent), var(--vsmart-accent-2), var(--vsmart-accent-3));
-  opacity: 0.24;
+  opacity: 0.42;
+}
+
+.vsmart-wordmark-gradient {
+  background: linear-gradient(95deg, var(--vsmart-accent) 0%, var(--vsmart-accent-2) 48%, var(--vsmart-accent-3) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.vsmart-logo-halo {
+  position: relative;
+  background:
+    radial-gradient(circle at 30% 28%, color-mix(in srgb, var(--vsmart-accent) 26%, transparent), transparent 62%),
+    radial-gradient(circle at 75% 75%, color-mix(in srgb, var(--vsmart-accent-3) 26%, transparent), transparent 62%),
+    rgba(6, 10, 34, 0.88);
+  border: 1.5px solid transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 22px -6px var(--vsmart-shadow-a),
+    0 0 18px -6px var(--vsmart-shadow-b);
+}
+
+.vsmart-logo-halo::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from 210deg,
+    var(--vsmart-accent),
+    var(--vsmart-accent-2),
+    var(--vsmart-accent-3),
+    #f472b6,
+    var(--vsmart-accent)
+  );
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  pointer-events: none;
+}
+
+.vsmart-pill-strip {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%),
+    color-mix(in srgb, var(--vsmart-surface-soft) 88%, rgba(2, 4, 18, 0.7));
+  border: 1px solid color-mix(in srgb, var(--vsmart-border) 62%, rgba(255, 255, 255, 0.12));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 2px 10px rgba(0, 0, 0, 0.36),
+    0 12px 28px -16px rgba(0, 0, 0, 0.85);
 }
 
 .vsmart-menu-bg {
@@ -593,17 +649,18 @@
 .holo-neon-card {
   position: relative;
   background:
-    radial-gradient(80% 55% at 0% 0%, color-mix(in srgb, var(--vsmart-accent) 9%, transparent) 0%, transparent 65%),
-    radial-gradient(75% 55% at 100% 100%, color-mix(in srgb, var(--vsmart-accent-3) 8%, transparent) 0%, transparent 65%),
-    linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.012) 34%, transparent 62%),
+    radial-gradient(85% 60% at 0% 0%, color-mix(in srgb, var(--vsmart-accent) 14%, transparent) 0%, transparent 65%),
+    radial-gradient(80% 60% at 100% 100%, color-mix(in srgb, var(--vsmart-accent-3) 14%, transparent) 0%, transparent 65%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.015) 34%, transparent 62%),
     linear-gradient(168deg, color-mix(in srgb, var(--vsmart-card-a) 88%, transparent) 0%, color-mix(in srgb, var(--vsmart-card-b) 95%, transparent) 100%);
-  border: 1px solid color-mix(in srgb, var(--vsmart-line) 92%, rgba(255, 255, 255, 0.1));
+  border: 1px solid color-mix(in srgb, var(--vsmart-border) 72%, rgba(255, 255, 255, 0.12));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 color-mix(in srgb, var(--vsmart-accent-3) 16%, transparent),
     0 20px 44px -22px rgba(2, 6, 23, 0.96),
-    0 0 32px -18px var(--vsmart-shadow-a);
-  backdrop-filter: blur(20px) saturate(145%);
+    0 0 34px -18px var(--vsmart-shadow-a),
+    0 0 30px -18px var(--vsmart-shadow-b);
+  backdrop-filter: blur(22px) saturate(155%);
   transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -615,10 +672,10 @@
   border-radius: inherit;
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--vsmart-rim-a) 68%, transparent) 0%,
-    transparent 32%,
-    transparent 68%,
-    color-mix(in srgb, var(--vsmart-rim-d) 52%, transparent) 100%
+    color-mix(in srgb, var(--vsmart-rim-a) 82%, transparent) 0%,
+    color-mix(in srgb, var(--vsmart-rim-b) 24%, transparent) 34%,
+    color-mix(in srgb, var(--vsmart-rim-c) 26%, transparent) 66%,
+    color-mix(in srgb, var(--vsmart-rim-d) 76%, transparent) 100%
   );
   mask:
     linear-gradient(#fff 0 0) content-box,
@@ -628,25 +685,26 @@
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
   -webkit-mask-composite: xor;
-  padding: 1px;
+  padding: 1.15px;
 }
 
-/* Signature Spatial Instrument HUD Panel with subtle glowing bevel & corner reticles */
+/* Signature Spatial Instrument HUD Panel with vivid neon bevel & corner reticles */
 .holo-chamfer-panel {
   position: relative;
-  border-radius: 16px 22px 16px 22px;
+  border-radius: 18px;
   background:
-    radial-gradient(85% 60% at 6% 4%, color-mix(in srgb, var(--vsmart-accent) 11%, transparent) 0%, transparent 64%),
-    radial-gradient(80% 60% at 96% 96%, color-mix(in srgb, var(--vsmart-accent-3) 10%, transparent) 0%, transparent 64%),
-    linear-gradient(155deg, rgba(255, 255, 255, 0.068) 0%, rgba(255, 255, 255, 0.012) 34%, transparent 60%),
+    radial-gradient(90% 62% at 6% 4%, color-mix(in srgb, var(--vsmart-accent) 16%, transparent) 0%, transparent 64%),
+    radial-gradient(85% 62% at 96% 96%, color-mix(in srgb, var(--vsmart-accent-3) 16%, transparent) 0%, transparent 64%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.015) 34%, transparent 60%),
     linear-gradient(168deg, color-mix(in srgb, var(--vsmart-card-a) 88%, transparent) 0%, color-mix(in srgb, var(--vsmart-card-b) 95%, transparent) 100%);
-  border: 1px solid color-mix(in srgb, var(--vsmart-line) 90%, rgba(255, 255, 255, 0.1));
+  border: 1px solid color-mix(in srgb, var(--vsmart-border) 74%, rgba(255, 255, 255, 0.12));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 color-mix(in srgb, var(--vsmart-accent-3) 12%, transparent),
-    0 16px 36px -20px rgba(2, 6, 23, 0.96),
-    0 0 26px -18px var(--vsmart-shadow-a);
-  backdrop-filter: blur(20px) saturate(145%);
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 color-mix(in srgb, var(--vsmart-accent-3) 20%, transparent),
+    0 18px 40px -20px rgba(2, 6, 23, 0.96),
+    0 0 28px -16px var(--vsmart-shadow-a),
+    0 0 28px -18px var(--vsmart-shadow-b);
+  backdrop-filter: blur(22px) saturate(155%);
   transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -657,11 +715,11 @@
   pointer-events: none;
   border-radius: inherit;
   background: linear-gradient(
-    140deg,
-    color-mix(in srgb, var(--vsmart-rim-a) 72%, transparent) 0%,
-    transparent 34%,
-    transparent 66%,
-    color-mix(in srgb, var(--vsmart-rim-d) 58%, transparent) 100%
+    135deg,
+    color-mix(in srgb, var(--vsmart-rim-a) 88%, transparent) 0%,
+    color-mix(in srgb, var(--vsmart-rim-b) 32%, transparent) 34%,
+    color-mix(in srgb, var(--vsmart-rim-c) 38%, transparent) 66%,
+    color-mix(in srgb, var(--vsmart-rim-d) 82%, transparent) 100%
   );
   mask:
     linear-gradient(#fff 0 0) content-box,
@@ -671,26 +729,26 @@
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
   -webkit-mask-composite: xor;
-  padding: 1px;
+  padding: 1.2px;
 }
 
 .holo-chamfer-panel::after {
   content: '';
   position: absolute;
   top: 0;
-  left: 16%;
-  right: 16%;
+  left: 14%;
+  right: 14%;
   height: 1.5px;
   border-radius: 999px;
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, var(--vsmart-rail-a) 82%, transparent) 30%,
-    rgba(255, 255, 255, 0.82) 50%,
-    color-mix(in srgb, var(--vsmart-rail-b) 78%, transparent) 70%,
+    color-mix(in srgb, var(--vsmart-rail-a) 90%, transparent) 28%,
+    rgba(255, 255, 255, 0.88) 50%,
+    color-mix(in srgb, var(--vsmart-rail-b) 88%, transparent) 72%,
     transparent
   );
-  opacity: 0.82;
+  opacity: 0.9;
   pointer-events: none;
 }
 
@@ -707,7 +765,7 @@
   height: 11px;
   pointer-events: none;
   z-index: 20;
-  opacity: 0.8;
+  opacity: 0.85;
   transition: opacity 200ms ease, width 200ms ease, height 200ms ease;
 }
 
@@ -716,7 +774,7 @@
   left: -1px;
   border-top: 2px solid var(--vsmart-accent);
   border-left: 2px solid var(--vsmart-accent);
-  border-top-left-radius: 10px;
+  border-top-left-radius: 12px;
   filter: drop-shadow(0 0 6px var(--vsmart-shadow-a));
 }
 
@@ -725,7 +783,7 @@
   right: -1px;
   border-bottom: 2px solid var(--vsmart-accent-3);
   border-right: 2px solid var(--vsmart-accent-3);
-  border-bottom-right-radius: 10px;
+  border-bottom-right-radius: 12px;
   filter: drop-shadow(0 0 6px var(--vsmart-shadow-b));
 }
 
@@ -738,39 +796,63 @@
 
 /* Recessed visor trough for waveforms & live telemetry wells */
 .vsmart-visor-well {
-  background: linear-gradient(180deg, rgba(2, 6, 18, 0.56) 0%, rgba(4, 10, 24, 0.34) 100%);
-  border: 1px solid color-mix(in srgb, var(--vsmart-line) 75%, rgba(255, 255, 255, 0.06));
+  background:
+    radial-gradient(60% 100% at 50% 50%, color-mix(in srgb, var(--vsmart-accent-2) 10%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(2, 4, 18, 0.72) 0%, rgba(5, 8, 28, 0.56) 100%);
+  border: 1px solid color-mix(in srgb, var(--vsmart-border) 55%, rgba(255, 255, 255, 0.08));
   box-shadow:
-    inset 0 2px 10px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    inset 0 2px 12px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-/* Subtle orbital plinth ring anchoring center 3D hologram */
+/* Radiant orbital halo rings anchoring center 3D hologram */
 .vsmart-stage-ring {
-  border: 1px solid color-mix(in srgb, var(--vsmart-accent) 22%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--vsmart-accent) 42%, transparent);
   box-shadow:
-    inset 0 0 42px -18px var(--vsmart-shadow-a),
-    0 0 48px -22px var(--vsmart-shadow-b);
+    inset 0 0 54px -16px var(--vsmart-shadow-a),
+    0 0 56px -18px var(--vsmart-shadow-b);
+}
+
+.vsmart-stage-ring-magenta {
+  border: 1.5px solid color-mix(in srgb, var(--vsmart-accent-3) 56%, transparent);
+  box-shadow:
+    0 0 36px -10px var(--vsmart-shadow-b),
+    inset 0 0 32px -12px var(--vsmart-shadow-b);
+}
+
+.vsmart-stage-orbit-dot {
+  background: #ffffff;
+  box-shadow:
+    0 0 8px 2px var(--vsmart-accent),
+    0 0 18px 4px var(--vsmart-shadow-a);
+}
+
+.vsmart-stage-orbit-dot-alt {
+  background: #ffffff;
+  box-shadow:
+    0 0 8px 2px var(--vsmart-accent-3),
+    0 0 18px 4px var(--vsmart-shadow-b);
 }
 
 .holo-tile-btn {
   background:
-    linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, transparent 45%),
-    color-mix(in srgb, var(--vsmart-surface-soft) 72%, rgba(255, 255, 255, 0.02));
-  border: 1px solid color-mix(in srgb, var(--vsmart-line) 80%, rgba(255, 255, 255, 0.07));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    linear-gradient(155deg, rgba(255, 255, 255, 0.07) 0%, transparent 45%),
+    color-mix(in srgb, var(--vsmart-surface-soft) 78%, rgba(255, 255, 255, 0.02));
+  border: 1px solid color-mix(in srgb, var(--vsmart-border) 55%, rgba(255, 255, 255, 0.08));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
   transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
 }
 
 .holo-tile-btn:hover {
   transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--vsmart-accent) 70%, rgba(255, 255, 255, 0.18));
+  border-color: color-mix(in srgb, var(--vsmart-accent) 78%, rgba(255, 255, 255, 0.2));
   background:
-    linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, transparent 45%),
-    linear-gradient(135deg, color-mix(in srgb, var(--vsmart-accent) 18%, transparent) 0%, color-mix(in srgb, var(--vsmart-accent-3) 14%, transparent) 100%);
+    linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, transparent 45%),
+    linear-gradient(135deg, color-mix(in srgb, var(--vsmart-accent) 22%, transparent) 0%, color-mix(in srgb, var(--vsmart-accent-3) 20%, transparent) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 10px 22px -12px var(--vsmart-shadow-a);
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 24px -10px var(--vsmart-shadow-a),
+    0 0 18px -8px var(--vsmart-shadow-b);
 }
 
 /* Vibrant Harmonious Bottom Chat & Command Dock */
@@ -778,16 +860,16 @@
 .holo-chat-dock {
   position: relative;
   background:
-    linear-gradient(125deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.015) 26%, transparent 52%),
+    linear-gradient(125deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.02) 26%, transparent 52%),
     linear-gradient(95deg, var(--vsmart-card-a) 0%, var(--vsmart-card-b) 50%, var(--vsmart-card-c) 100%);
   border: 1px solid var(--vsmart-border);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
     inset 0 -1px 0 var(--vsmart-glow-e),
-    0 0 30px -10px var(--vsmart-shadow-a),
-    0 0 40px -14px var(--vsmart-shadow-b),
+    0 0 32px -10px var(--vsmart-shadow-a),
+    0 0 42px -14px var(--vsmart-shadow-b),
     0 18px 42px -18px rgba(2, 6, 23, 0.98);
-  backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(155%);
 }
 
 .holo-dock-frame::before,
@@ -812,7 +894,7 @@
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
   -webkit-mask-composite: xor;
-  padding: 1.2px;
+  padding: 1.25px;
 }
 
 .holo-dock-frame::after,
@@ -827,7 +909,7 @@
     90deg,
     transparent,
     var(--vsmart-rail-a) 22%,
-    rgba(255, 255, 255, 0.85) 50%,
+    rgba(255, 255, 255, 0.9) 50%,
     var(--vsmart-rail-b) 78%,
     transparent
   );
@@ -838,11 +920,11 @@
 .holo-neon-input {
   position: relative;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.01) 42%, transparent 65%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.01) 42%, transparent 65%),
     linear-gradient(95deg, var(--vsmart-surface-soft) 0%, var(--vsmart-card-b) 55%, var(--vsmart-card-c) 100%);
   border: 1px solid var(--vsmart-border);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
     inset 0 2px 10px rgba(2, 6, 23, 0.55),
     0 0 18px -10px var(--vsmart-shadow-a);
 }
@@ -862,7 +944,7 @@
   position: relative;
   overflow: hidden;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
     inset 0 -2px 6px rgba(15, 23, 42, 0.24);
 }
 
@@ -872,23 +954,27 @@
   inset: 0 0 48% 0;
   pointer-events: none;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.03) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.03) 100%);
 }
 
-/* Floating macOS-Style Neon Glossy Glass Dock */
+/* Unique Floating Obsidian-Plasma App Taskbar / Dock (Desktop & Mobile) */
 .holo-mac-dock {
   position: relative;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.025) 34%, transparent 62%),
-    linear-gradient(100deg, var(--vsmart-card-a) 0%, var(--vsmart-card-b) 50%, var(--vsmart-card-c) 100%);
-  border: 1px solid var(--vsmart-border);
+    radial-gradient(65% 130% at 50% 0%, color-mix(in srgb, var(--vsmart-accent) 18%, transparent) 0%, transparent 72%),
+    radial-gradient(60% 130% at 88% 100%, color-mix(in srgb, var(--vsmart-accent-3) 20%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 34%, rgba(2, 4, 18, 0.45) 100%),
+    linear-gradient(100deg, color-mix(in srgb, var(--vsmart-card-a) 90%, transparent) 0%, color-mix(in srgb, var(--vsmart-card-b) 95%, transparent) 52%, color-mix(in srgb, var(--vsmart-card-c) 92%, transparent) 100%);
+  border: 1px solid color-mix(in srgb, var(--vsmart-border) 82%, rgba(255, 255, 255, 0.16));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -1px 0 var(--vsmart-glow-e),
-    0 14px 36px -10px rgba(2, 6, 23, 0.92),
-    0 0 30px -10px var(--vsmart-shadow-a),
-    0 0 36px -12px var(--vsmart-shadow-b);
-  backdrop-filter: blur(22px) saturate(155%);
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 color-mix(in srgb, var(--vsmart-accent-3) 32%, transparent),
+    inset 0 12px 24px -18px color-mix(in srgb, var(--vsmart-accent) 30%, transparent),
+    0 20px 44px -12px rgba(2, 4, 18, 0.98),
+    0 0 36px -12px var(--vsmart-shadow-a),
+    0 0 46px -14px var(--vsmart-shadow-b);
+  backdrop-filter: blur(26px) saturate(170%);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
 }
 
 .holo-mac-dock::before {
@@ -901,7 +987,7 @@
     90deg,
     var(--vsmart-rim-a) 0%,
     var(--vsmart-rim-b) 28%,
-    rgba(255, 255, 255, 0.60) 50%,
+    rgba(255, 255, 255, 0.78) 50%,
     var(--vsmart-rim-c) 72%,
     var(--vsmart-rim-d) 100%
   );
@@ -913,7 +999,28 @@
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
   -webkit-mask-composite: xor;
-  padding: 1px;
+  padding: 1.25px;
+}
+
+.holo-mac-dock::after {
+  content: '';
+  position: absolute;
+  bottom: -1.5px;
+  left: 18%;
+  right: 18%;
+  height: 2px;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--vsmart-rail-a) 26%,
+    rgba(255, 255, 255, 0.92) 50%,
+    var(--vsmart-rail-b) 74%,
+    transparent
+  );
+  box-shadow: 0 0 12px var(--vsmart-shadow-a);
+  opacity: 0.9;
 }
 
 .holo-mac-icon {
@@ -922,7 +1029,8 @@
   transition:
     transform 190ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 220ms ease,
-    border-color 220ms ease;
+    border-color 220ms ease,
+    background 220ms ease;
   will-change: transform;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.50),
@@ -936,7 +1044,152 @@
   inset: 0 0 46% 0;
   pointer-events: none;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.03) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.03) 100%);
+}
+
+/* Unique beveled crystal-glass pinned app tile (mobile & desktop) */
+.vsmart-dock-tile {
+  position: relative;
+  transform-origin: bottom center;
+  background:
+    radial-gradient(85% 65% at 50% 0%, color-mix(in srgb, var(--vsmart-accent) 18%, transparent) 0%, transparent 65%),
+    radial-gradient(85% 65% at 50% 100%, color-mix(in srgb, var(--vsmart-accent-3) 16%, transparent) 0%, transparent 72%),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.025) 42%, rgba(3, 6, 22, 0.90) 100%);
+  border: 1px solid color-mix(in srgb, var(--vsmart-border) 72%, rgba(255, 255, 255, 0.18));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -3px 10px rgba(2, 4, 18, 0.62),
+    0 12px 24px -10px rgba(0, 0, 0, 0.94),
+    0 0 18px -10px var(--vsmart-shadow-a);
+  transition:
+    transform 210ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    box-shadow 220ms ease,
+    background 220ms ease;
+}
+
+.vsmart-dock-tile::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.1px;
+  pointer-events: none;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--vsmart-rim-a) 84%, transparent) 0%,
+    transparent 44%,
+    color-mix(in srgb, var(--vsmart-rim-d) 76%, transparent) 100%
+  );
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  opacity: 0.85;
+  transition: opacity 180ms ease;
+}
+
+.vsmart-dock-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 54% 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, transparent 100%);
+}
+
+.vsmart-dock-tile:hover,
+.vsmart-dock-tile:focus-visible {
+  border-color: color-mix(in srgb, var(--vsmart-accent) 92%, rgba(255, 255, 255, 0.35));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    inset 0 -2px 10px rgba(2, 4, 18, 0.42),
+    0 16px 30px -8px rgba(0, 0, 0, 0.96),
+    0 0 26px -4px var(--vsmart-shadow-a),
+    0 0 24px -6px var(--vsmart-shadow-b);
+}
+
+.vsmart-dock-tile:hover::before,
+.vsmart-dock-tile:focus-visible::before {
+  opacity: 1;
+}
+
+/* Ghost neon slot displayed when user hasn't pinned any system apps yet */
+.vsmart-dock-pin-ghost {
+  position: relative;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--vsmart-accent) 10%, transparent) 0%, color-mix(in srgb, var(--vsmart-accent-3) 8%, transparent) 100%),
+    rgba(6, 10, 32, 0.56);
+  border: 1px dashed color-mix(in srgb, var(--vsmart-border) 88%, rgba(255, 255, 255, 0.2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition:
+    transform 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    box-shadow 220ms ease,
+    background 200ms ease;
+}
+
+.vsmart-dock-pin-ghost:hover,
+.vsmart-dock-pin-ghost:focus-visible {
+  border-style: solid;
+  border-color: var(--vsmart-accent);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--vsmart-accent) 20%, transparent) 0%, color-mix(in srgb, var(--vsmart-accent-3) 18%, transparent) 100%),
+    rgba(8, 14, 42, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 0 22px -6px var(--vsmart-shadow-a);
+}
+
+/* Glowing Electric Hero Tile ("Apps") */
+.vsmart-dock-tile-hero {
+  position: relative;
+  transform-origin: bottom center;
+  background:
+    radial-gradient(80% 70% at 30% 10%, rgba(255, 255, 255, 0.34) 0%, transparent 55%),
+    linear-gradient(140deg, var(--vsmart-accent) 0%, var(--vsmart-accent-2) 52%, var(--vsmart-accent-3) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.50);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.70),
+    inset 0 -3px 10px rgba(15, 23, 42, 0.34),
+    0 12px 28px -6px var(--vsmart-shadow-a),
+    0 0 30px -4px var(--vsmart-shadow-b);
+  transition:
+    transform 210ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    filter 180ms ease;
+}
+
+.vsmart-dock-tile-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 50% 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.02) 100%);
+}
+
+.vsmart-dock-tile-hero:hover,
+.vsmart-dock-tile-hero:focus-visible {
+  filter: brightness(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 16px 34px -4px var(--vsmart-shadow-a),
+    0 0 36px -2px var(--vsmart-shadow-b);
+}
+
+/* Micro neon bracket ticks anchoring dock ends */
+.vsmart-dock-wing-tick {
+  width: 3px;
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, transparent, var(--vsmart-accent), var(--vsmart-accent-3), transparent);
+  box-shadow: 0 0 10px var(--vsmart-shadow-a);
+  opacity: 0.75;
 }
 
 .taskbar-scroll::-webkit-scrollbar {
@@ -1065,17 +1318,19 @@
 .vsmart-command-deck {
   position: relative;
   background:
-    radial-gradient(65% 95% at 50% 0%, color-mix(in srgb, var(--vsmart-accent) 14%, transparent) 0%, transparent 72%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.015) 32%, transparent 65%),
-    linear-gradient(165deg, rgba(9, 17, 36, 0.90) 0%, rgba(4, 9, 20, 0.96) 100%);
-  border: 1px solid color-mix(in srgb, var(--vsmart-border) 55%, rgba(255, 255, 255, 0.12));
+    radial-gradient(50% 120% at 8% 50%, color-mix(in srgb, var(--vsmart-accent) 18%, transparent) 0%, transparent 65%),
+    radial-gradient(50% 120% at 92% 50%, color-mix(in srgb, var(--vsmart-accent-3) 22%, transparent) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.015) 36%, transparent 68%),
+    linear-gradient(165deg, color-mix(in srgb, var(--vsmart-card-a) 88%, transparent) 0%, color-mix(in srgb, var(--vsmart-card-b) 95%, transparent) 100%);
+  border: 1.25px solid color-mix(in srgb, var(--vsmart-border) 78%, rgba(255, 255, 255, 0.16));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
-    0 24px 52px -18px rgba(0, 0, 0, 0.92),
-    0 0 34px -18px var(--vsmart-shadow-a),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 color-mix(in srgb, var(--vsmart-accent-3) 24%, transparent),
+    0 24px 52px -18px rgba(0, 0, 0, 0.94),
+    0 0 28px -12px var(--vsmart-shadow-a),
+    0 0 32px -14px var(--vsmart-shadow-b),
     0 0 0 1px rgba(2, 6, 23, 0.65);
-  backdrop-filter: blur(24px) saturate(155%);
+  backdrop-filter: blur(24px) saturate(160%);
   transition: border-color 240ms ease, box-shadow 240ms ease, transform 240ms ease;
 }
 
@@ -1083,48 +1338,51 @@
   content: '';
   position: absolute;
   top: -1px;
-  left: 16%;
-  right: 16%;
+  left: 12%;
+  right: 12%;
   height: 1.5px;
   pointer-events: none;
   border-radius: 999px;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    var(--vsmart-accent) 28%,
-    rgba(255, 255, 255, 0.92) 50%,
-    var(--vsmart-accent-3) 72%,
+    var(--vsmart-accent) 26%,
+    rgba(255, 255, 255, 0.95) 50%,
+    var(--vsmart-accent-3) 74%,
     transparent 100%
   );
   background-size: 200% 100%;
   animation: command-rim-sweep 7.5s linear infinite;
-  opacity: 0.85;
+  opacity: 0.92;
 }
 
 .vsmart-command-deck::after {
   content: '';
   position: absolute;
   bottom: -1px;
-  left: 24%;
-  right: 24%;
-  height: 1px;
+  left: 18%;
+  right: 18%;
+  height: 1.5px;
   pointer-events: none;
+  border-radius: 999px;
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, var(--vsmart-accent) 55%, transparent),
+    color-mix(in srgb, var(--vsmart-accent) 62%, transparent) 30%,
+    color-mix(in srgb, var(--vsmart-accent-3) 68%, transparent) 70%,
     transparent
   );
-  opacity: 0.65;
+  opacity: 0.8;
 }
 
 .vsmart-command-deck:focus-within {
-  border-color: var(--vsmart-border);
+  border-color: color-mix(in srgb, var(--vsmart-accent) 88%, rgba(255, 255, 255, 0.25));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 color-mix(in srgb, var(--vsmart-accent) 30%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 color-mix(in srgb, var(--vsmart-accent-3) 38%, transparent),
     0 26px 56px -18px rgba(0, 0, 0, 0.95),
-    0 0 42px -14px var(--vsmart-shadow-a);
+    0 0 38px -10px var(--vsmart-shadow-a),
+    0 0 38px -12px var(--vsmart-shadow-b);
 }
 
 .vsmart-command-bar {
@@ -1234,3 +1492,71 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================================================
+   MOBILE-ONLY RESPONSIVE POLISH (< 768px)
+   Laptop/desktop layouts (>= 768px / lg:) are intentionally untouched.
+   ========================================================================= */
+@media (max-width: 767px) {
+  html,
+  body {
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: contain;
+  }
+
+  /* Remove 300ms tap delay on mobile buttons & links */
+  button,
+  a,
+  select,
+  input {
+    touch-action: manipulation;
+  }
+
+  .vsmart-header-bg {
+    margin-left: max(0.5rem, env(safe-area-inset-left));
+    margin-right: max(0.5rem, env(safe-area-inset-right));
+    margin-top: max(0.5rem, env(safe-area-inset-top));
+    border-radius: 1rem;
+  }
+
+  .vsmart-header-bg nav {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .vsmart-header-bg nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Keep horizontal docks/bars smoothly scrollable on touch screens */
+  .taskbar-scroll {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .taskbar-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Ensure modals fit comfortably within narrow mobile screens */
+  [role='dialog'] {
+    padding: 0.75rem;
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  [role='dialog'] > div {
+    max-width: calc(100vw - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+  }
+
+  /* Prevent iOS Safari auto-zoom when focusing text inputs */
+  input[type='text'],
+  input[type='email'],
+  input[type='password'],
+  input[type='search'],
+  input[type='url'],
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
