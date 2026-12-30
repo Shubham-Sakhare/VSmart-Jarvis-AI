@@ -48,7 +48,7 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
-        run: npx electron-builder --config electron-builder.json --win nsis --x64
+        run: npx electron-builder --config electron-builder.json --win nsis --x64 --publish never
 
       - name: Upload VSmart-AI-Setup.exe Artifact
         uses: actions/upload-artifact@v4
