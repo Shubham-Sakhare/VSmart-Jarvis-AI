@@ -308,8 +308,15 @@ async function loadDiagnosticErrorScreen(win: BrowserWindow, detail: string): Pr
   p { margin:0 0 12px; font-size:13px; color:#cbd5e1; line-height:1.5; }
   pre { background:#020617; border:1px solid #1e293b; border-radius:10px; padding:12px;
     font-size:11px; color:#fda4af; white-space:pre-wrap; word-break:break-word; max-height:240px; overflow:auto; }
+  .winbar { position:fixed; top:0; left:0; right:0; height:34px; display:flex; align-items:center;
+    justify-content:space-between; padding:0 0 0 12px; background:#060a1e; border-bottom:1px solid rgba(96,165,250,0.22);
+    -webkit-app-region:drag; user-select:none; font-size:12px; color:#cbd5e1; }
+  .winbar button { -webkit-app-region:no-drag; width:46px; height:34px; border:0; background:transparent;
+    color:#cbd5e1; font-size:14px; cursor:pointer; }
+  .winbar button:hover { background:#e81123; color:#fff; }
 </style></head>
 <body>
+  <div class="winbar"><span>VSmart AI</span><button type="button" onclick="window.close()" aria-label="Close">✕</button></div>
   <div class="card">
     <h1>VSmart AI Desktop could not start its local service</h1>
     <p>Please share the diagnostic message below with support:</p>
@@ -406,6 +413,7 @@ async function createWindow(): Promise<void> {
     height: 920,
     minWidth: 1080,
     minHeight: 720,
+    frame: false,
     backgroundColor: '#04081B',
     title: 'VSmart AI',
     autoHideMenuBar: true,
@@ -423,6 +431,16 @@ async function createWindow(): Promise<void> {
   // Remove native File / Edit / View / Window / Help menu bar so app looks like a pure system software
   mainWindow.removeMenu();
   mainWindow.setMenuBarVisibility(false);
+
+  const emitMaximizeState = () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('vsmart:window-maximized', mainWindow.isMaximized());
+    }
+  };
+  mainWindow.on('maximize', emitMaximizeState);
+  mainWindow.on('unmaximize', emitMaximizeState);
+  mainWindow.on('enter-full-screen', emitMaximizeState);
+  mainWindow.on('leave-full-screen', emitMaximizeState);
 
   mainWindow.on('close', (event: { preventDefault: () => void }) => {
     if (shouldHideToTrayOnClose({ isQuitting, minimizeToTray })) {
@@ -706,6 +724,30 @@ if (!gotSingleInstanceLock) {
       showMainWindow();
       return { ok: true, visible: true };
     });
+
+    ipcMain.handle('vsmart:window-minimize', () => {
+      mainWindow?.minimize();
+      return { ok: true };
+    });
+
+    ipcMain.handle('vsmart:window-maximize-toggle', () => {
+      if (!mainWindow) return { ok: false, maximized: false };
+      if (mainWindow.isMaximized()) {
+        mainWindow.unmaximize();
+      } else {
+        mainWindow.maximize();
+      }
+      return { ok: true, maximized: mainWindow.isMaximized() };
+    });
+
+    ipcMain.handle('vsmart:window-close', () => {
+      mainWindow?.close();
+      return { ok: true };
+    });
+
+    ipcMain.handle('vsmart:window-is-maximized', () => ({
+      maximized: Boolean(mainWindow?.isMaximized()),
+    }));
 
     ipcMain.handle('vsmart:tray-config', (_event: unknown, opts: { minimizeToTray?: boolean }) => {
       if (typeof opts?.minimizeToTray === 'boolean') {

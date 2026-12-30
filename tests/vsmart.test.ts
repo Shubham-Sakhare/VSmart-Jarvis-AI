@@ -105,6 +105,7 @@ import {
 import { extractSafeHttpUrl } from '../server/services/webSearchService.ts';
 import { ClipboardAssistantModal } from '../src/components/ClipboardAssistantModal.tsx';
 import { UpdateNotificationBanner } from '../src/components/UpdateNotificationBanner.tsx';
+import { WindowTitleBar } from '../src/components/WindowTitleBar.tsx';
 import { ConversationStream } from '../src/components/ConversationStream.tsx';
 import { EditorChooserModal } from '../src/components/EditorChooserModal.tsx';
 import { FloatingMiniBar } from '../src/components/FloatingMiniBar.tsx';
@@ -2653,4 +2654,35 @@ test('Electron auto-updater: defaults to vtecheasy/Products-Download vsmart-ai-l
   const bannerHtml = renderToStaticMarkup(createElement(UpdateNotificationBanner));
   assert.equal(bannerHtml, '');
 });
+
+test('WindowTitleBar: hidden in web/mobile and mini mode, renders theme-adaptive desktop window controls in Electron', () => {
+  // Hidden outside Electron
+  const webHtml = renderToStaticMarkup(createElement(WindowTitleBar));
+  assert.equal(webHtml, '');
+
+  // Hidden when mini bar mode is active
+  const miniHiddenHtml = renderToStaticMarkup(
+    createElement(WindowTitleBar, { forceVisible: true, hidden: true })
+  );
+  assert.equal(miniHiddenHtml, '');
+
+  // Renders drag strip + Minimize, Maximize, Close buttons + version pill
+  const desktopHtml = renderToStaticMarkup(
+    createElement(WindowTitleBar, {
+      forceVisible: true,
+      assistantName: 'VSmart AI',
+      version: '1.0.4',
+      status: 'listening',
+    })
+  );
+  assert.match(desktopHtml, /vsmart-window-titlebar/);
+  assert.match(desktopHtml, /vsmart-titlebar-drag/);
+  assert.match(desktopHtml, /vsmart-titlebar-nodrag/);
+  assert.match(desktopHtml, /Minimize window/);
+  assert.match(desktopHtml, /Maximize window/);
+  assert.match(desktopHtml, /Close window/);
+  assert.match(desktopHtml, /v1\.0\.4/);
+  assert.match(desktopHtml, /Listening/);
+});
+
 

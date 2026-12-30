@@ -1560,3 +1560,41 @@
   }
 }
 
+/* Frameless Electron Desktop Title Bar (adapts automatically to all 15 --vsmart-* themes) */
+.vsmart-window-titlebar {
+  background: linear-gradient(90deg, var(--vsmart-header-a), var(--vsmart-header-b));
+  border-bottom: 1px solid var(--vsmart-line);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+  backdrop-filter: blur(18px);
+}
+
+.vsmart-titlebar-drag {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.vsmart-titlebar-nodrag {
+  -webkit-app-region: no-drag;
+}
+
+.vsmart-win-btn:hover {
+  background: var(--vsmart-btn-soft-hover);
+  color: var(--vsmart-accent-text);
+}
+
+.vsmart-win-btn:active {
+  background: color-mix(in srgb, var(--vsmart-accent) 28%, transparent);
+  color: #ffffff;
+}
+
+.vsmart-win-btn-close:hover {
+  background: #e81123;
+  color: #ffffff;
+}
+
+.vsmart-win-btn-close:active {
+  background: #c50f1f;
+  color: #ffffff;
+}
+
+

@@ -36,6 +36,7 @@ import { SidebarNav } from './components/SidebarNav.tsx';
 import { TopNav, type ActiveTab } from './components/TopNav.tsx';
 import { PanelErrorBoundary } from './components/PanelErrorBoundary.tsx';
 import { UpdateNotificationBanner } from './components/UpdateNotificationBanner.tsx';
+import { WindowTitleBar } from './components/WindowTitleBar.tsx';
 
 const AutomationView = lazy(() =>
   import('./components/AutomationView.tsx').then((m) => ({ default: m.AutomationView }))
@@ -2146,6 +2147,13 @@ export default function App() {
 
   return (
     <div className="h-[100dvh] lg:h-screen flex flex-col vsmart-cosmic-bg text-slate-100 overflow-hidden">
+      <WindowTitleBar
+        assistantName={settings.assistant?.name || 'VSmart AI'}
+        version="1.0.4"
+        status={status}
+        privacyMuted={settings.voice.privacyMuted}
+        hidden={miniBarOpen}
+      />
       <div className="flex-1 flex min-h-0 overflow-hidden">
       <SidebarNav
         activeTab={activeTab}

@@ -29,6 +29,10 @@ const ALLOWED_CHANNELS = new Set([
   'vsmart:update-check',
   'vsmart:update-download',
   'vsmart:update-install',
+  'vsmart:window-minimize',
+  'vsmart:window-maximize-toggle',
+  'vsmart:window-close',
+  'vsmart:window-is-maximized',
 ]);
 
 function safeInvoke<T>(channel: string, ...args: unknown[]): Promise<T> {
@@ -64,6 +68,15 @@ contextBridge.exposeInMainWorld('vsmartDesktop', {
   deactivateLicense: () => safeInvoke('vsmart:license-deactivate'),
   hideToTray: () => safeInvoke('vsmart:window-hide'),
   showFromTray: () => safeInvoke('vsmart:window-show'),
+  minimizeWindow: () => safeInvoke('vsmart:window-minimize'),
+  toggleMaximizeWindow: () => safeInvoke('vsmart:window-maximize-toggle'),
+  closeWindow: () => safeInvoke('vsmart:window-close'),
+  isWindowMaximized: () => safeInvoke('vsmart:window-is-maximized'),
+  onWindowMaximizedChange: (callback: (maximized: boolean) => void) => {
+    const handler = (_event: unknown, maximized: unknown) => callback(Boolean(maximized));
+    ipcRenderer.on('vsmart:window-maximized', handler);
+    return () => ipcRenderer.removeListener('vsmart:window-maximized', handler);
+  },
   setTraySettings: (opts: { minimizeToTray: boolean }) =>
     safeInvoke('vsmart:tray-config', opts),
   visualTypeText: (payload: { text: string; windowTitleHint?: string; pressEnter?: boolean; delayMs?: number }) =>

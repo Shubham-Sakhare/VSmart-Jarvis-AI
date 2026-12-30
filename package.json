@@ -3,7 +3,7 @@
   "description": "VSmart AI Personal Desktop Voice Assistant & Autonomous Coding Studio",
   "author": "VTechEasy",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "main": "electron-dist/main.cjs",
   "scripts": {

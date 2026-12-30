@@ -678,7 +678,7 @@ export function ConversationStream({
                       Model
                     </span>
                     <span className="px-1.5 py-[1px] rounded-full bg-[var(--vsmart-accent-2)]/24 border border-[var(--vsmart-border)]/70 text-[8.5px] font-mono font-semibold text-[var(--vsmart-accent-text)] shrink-0 leading-tight">
-                      v1.0.3
+                      v1.0.4
                     </span>
                   </div>
                   <div className="text-[11px] font-semibold text-white leading-tight truncate mt-0.5">
