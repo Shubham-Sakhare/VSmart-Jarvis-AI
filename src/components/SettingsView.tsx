@@ -679,12 +679,13 @@ export function SettingsView({
               </select>
             </label>
 
-            <label className="block space-y-1.5">
+            <div className="block space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span className="font-medium vsmart-text-muted">Speaking Rate</span>
+                <label htmlFor="settings-speech-rate" className="font-medium vsmart-text-muted">Speaking Rate</label>
                 <span className="font-mono tabular-nums text-white">{draft.tts.speechRate.toFixed(2)}x</span>
               </div>
               <input
+                id="settings-speech-rate"
                 type="range"
                 min={0.75}
                 max={1.45}
@@ -695,7 +696,7 @@ export function SettingsView({
                 }
                 className="w-full accent-[var(--vsmart-accent)]"
               />
-            </label>
+            </div>
           </div>
 
           <label className="inline-flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">

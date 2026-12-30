@@ -410,6 +410,24 @@ export default function App() {
     [showTaskbarToast]
   );
 
+  const handleReorderPinnedApps = useCallback((fromIndex: number, toIndex: number) => {
+    setPinnedApps((prev) => {
+      if (
+        fromIndex === toIndex ||
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= prev.length ||
+        toIndex >= prev.length
+      ) {
+        return prev;
+      }
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+  }, []);
+
   const handleLaunchPinnedApp = useCallback(
     async (appItem: SystemAppItem) => {
       setTaskbarLaunchingId(appItem.id);
@@ -2629,6 +2647,7 @@ export default function App() {
         onOpenApps={() => setAppsModalOpen(true)}
         onLaunchApp={(appItem) => void handleLaunchPinnedApp(appItem)}
         onUnpinApp={handleUnpinApp}
+        onReorderApps={handleReorderPinnedApps}
         onOpenIconPicker={(appItem) => setIconPickerApp(appItem)}
         onDismissToast={() => setTaskbarToast(null)}
       />

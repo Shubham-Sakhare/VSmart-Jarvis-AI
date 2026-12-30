@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -151,6 +151,7 @@ interface AppTaskbarProps {
   onOpenApps: () => void;
   onLaunchApp: (app: SystemAppItem) => void;
   onUnpinApp: (appId: string) => void;
+  onReorderApps?: (fromIndex: number, toIndex: number) => void;
   onOpenIconPicker?: (app: SystemAppItem) => void;
   onDismissToast?: () => void;
 }
@@ -181,10 +182,13 @@ export function AppTaskbar({
   onOpenApps,
   onLaunchApp,
   onUnpinApp,
+  onReorderApps,
   onOpenIconPicker,
   onDismissToast,
 }: AppTaskbarProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [iconUrls, setIconUrls] = useState<Record<string, string | null>>({});
   const [failedIcons, setFailedIcons] = useState<Record<string, boolean>>({});
   const [menuState, setMenuState] = useState<{
@@ -192,6 +196,21 @@ export function AppTaskbar({
     x: number;
     y: number;
   } | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressStartRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressNextClickRef = useRef(false);
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    longPressStartRef.current = null;
+  };
+
+  useEffect(() => {
+    return () => clearLongPress();
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined' || pinnedApps.length === 0) return;
@@ -248,6 +267,13 @@ export function AppTaskbar({
     };
   }, [menuState]);
 
+  const openContextMenuAt = (app: SystemAppItem, clientX: number, clientY: number) => {
+    const menuH = onOpenIconPicker ? 132 : 96;
+    const safeX = Math.max(8, Math.min(clientX, window.innerWidth - 204));
+    const safeY = Math.max(12, Math.min(clientY - menuH, window.innerHeight - menuH - 12));
+    setMenuState({ app, x: safeX, y: safeY });
+  };
+
   return (
     <>
       <footer
@@ -264,8 +290,7 @@ export function AppTaskbar({
         {/* Compact floating toast pill centered above the dock */}
         {statusToast && (
           <div className="w-full flex justify-center mb-1.5">
-            <div
-              role="status"
+            <output
               className={`pointer-events-auto inline-flex items-center gap-1.5 max-w-[320px] px-3 py-1 rounded-full border text-[11px] font-medium backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_8px_20px_-6px_rgba(2,6,23,0.9)] ${
                 statusToast.ok
                   ? 'bg-emerald-950/82 border-emerald-400/55 text-emerald-100'
@@ -288,7 +313,7 @@ export function AppTaskbar({
                   <X className="w-3 h-3" aria-hidden="true" />
                 </button>
               )}
-            </div>
+            </output>
           </div>
         )}
 
@@ -387,6 +412,8 @@ export function AppTaskbar({
               pinnedApps.map((app, idx) => {
                 const isLaunching = launchingAppId === app.id;
                 const isActive = activeAppId === app.id;
+                const isDragging = dragIndex === idx;
+                const isDropTarget = dragOverIndex === idx && dragIndex !== null && dragIndex !== idx;
                 const dockIndex = idx + 1;
                 const visual = resolveAppTileVisual(
                   app,
@@ -400,16 +427,73 @@ export function AppTaskbar({
                 return (
                   <div
                     key={app.id}
-                    onMouseEnter={() => setHoveredIndex(dockIndex)}
+                    draggable={Boolean(onReorderApps)}
+                    onDragStart={(e) => {
+                      if (!onReorderApps) return;
+                      setDragIndex(idx);
+                      setHoveredIndex(null);
+                      e.dataTransfer.effectAllowed = 'move';
+                      try {
+                        e.dataTransfer.setData('text/plain', String(idx));
+                      } catch {
+                        // Ignore restricted drag environments
+                      }
+                    }}
+                    onDragOver={(e) => {
+                      if (!onReorderApps || dragIndex === null) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      if (dragOverIndex !== idx) setDragOverIndex(idx);
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverIndex === idx) setDragOverIndex(null);
+                    }}
+                    onDrop={(e) => {
+                      if (!onReorderApps) return;
+                      e.preventDefault();
+                      const from = dragIndex ?? Number(e.dataTransfer.getData('text/plain'));
+                      if (Number.isInteger(from) && from >= 0 && from !== idx) {
+                        onReorderApps(from, idx);
+                      }
+                      setDragIndex(null);
+                      setDragOverIndex(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragIndex(null);
+                      setDragOverIndex(null);
+                    }}
+                    onMouseEnter={() => {
+                      if (dragIndex === null) setHoveredIndex(dockIndex);
+                    }}
                     onContextMenu={(e) => {
                       e.preventDefault();
-                      setMenuState({
-                        app,
-                        x: Math.min(e.clientX, window.innerWidth - 200),
-                        y: Math.max(12, e.clientY - (onOpenIconPicker ? 124 : 88)),
-                      });
+                      openContextMenuAt(app, e.clientX, e.clientY);
                     }}
-                    className="group pointer-events-auto relative flex flex-col items-center shrink-0"
+                    onTouchStart={(e) => {
+                      const touch = e.touches[0];
+                      if (!touch) return;
+                      suppressNextClickRef.current = false;
+                      longPressStartRef.current = { x: touch.clientX, y: touch.clientY };
+                      const tx = touch.clientX;
+                      const ty = touch.clientY;
+                      longPressTimerRef.current = window.setTimeout(() => {
+                        suppressNextClickRef.current = true;
+                        openContextMenuAt(app, tx, ty);
+                      }, 520);
+                    }}
+                    onTouchMove={(e) => {
+                      const start = longPressStartRef.current;
+                      const touch = e.touches[0];
+                      if (!start || !touch) return;
+                      if (Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 10) {
+                        clearLongPress();
+                      }
+                    }}
+                    onTouchEnd={clearLongPress}
+                    onTouchCancel={clearLongPress}
+                    className={`group pointer-events-auto relative flex flex-col items-center shrink-0 transition-opacity ${
+                      isDragging ? 'opacity-45' : 'opacity-100'
+                    }`}
                   >
                     {/* Hover-only full app name tooltip */}
                     <span
@@ -421,14 +505,21 @@ export function AppTaskbar({
 
                     <button
                       type="button"
-                      onClick={() => onLaunchApp(app)}
+                      onClick={() => {
+                        if (suppressNextClickRef.current) {
+                          suppressNextClickRef.current = false;
+                          return;
+                        }
+                        onLaunchApp(app);
+                      }}
                       disabled={isLaunching}
                       aria-label={`Open ${app.name}`}
-                      title={`${app.name} (Right-click to change icon or unpin)`}
-                      className={`vsmart-dock-tile w-[56px] sm:w-[60px] h-[54px] sm:h-[56px] rounded-[16px] flex flex-col items-center justify-center gap-1 cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${getWaveClass(
-                        hoveredIndex,
-                        dockIndex
-                      )}`}
+                      title={`${app.name} (Drag to reorder · Right-click or hold for options)`}
+                      className={`vsmart-dock-tile w-[56px] sm:w-[60px] h-[54px] sm:h-[56px] rounded-[16px] flex flex-col items-center justify-center gap-1 cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
+                        isDropTarget
+                          ? 'ring-2 ring-[var(--vsmart-accent)] scale-105 shadow-[0_0_24px_var(--vsmart-shadow-a)]'
+                          : ''
+                      } ${getWaveClass(hoveredIndex, dockIndex)}`}
                     >
                       <span
                         className={`w-7 h-7 rounded-[10px] border flex items-center justify-center shrink-0 relative z-10 shadow-[0_3px_10px_rgba(2,6,23,0.7)] ${

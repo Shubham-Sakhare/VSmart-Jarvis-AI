@@ -212,9 +212,6 @@ export function ConversationStream({
   onOpenCommandPalette,
   onToggleVoice,
   onToggleMute,
-  micPermissionState = 'prompt',
-  onAllowMicPermission,
-  onBlockMicPermission,
   onToggleSidebar,
   onNewSession,
   onClearChat,
@@ -397,9 +394,16 @@ export function ConversationStream({
         ? 'Processing your request...'
         : `Hello! I am ${displayAssistantTitle}`;
 
+  const isApiKeyIssue = Boolean(
+    latestAssistantReply &&
+      /(api[_\s-]?key|gemini_api_key|invalid.*key|unauthenticated|"code"\s*:\s*40[013])/i.test(
+        latestAssistantReply
+      )
+  );
+
   const cleanReplyPreview = latestAssistantReply
-    ? /^\s*Error:\s*\{/i.test(latestAssistantReply)
-      ? 'Check your API key or model settings to continue.'
+    ? isApiKeyIssue || /^\s*Error:\s*\{/i.test(latestAssistantReply)
+      ? 'Check your Gemini API key or model settings to continue.'
       : latestAssistantReply.slice(0, 125) + (latestAssistantReply.length > 125 ? '…' : '')
     : null;
 
@@ -573,12 +577,22 @@ export function ConversationStream({
                       <Activity className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13.5px] font-bold text-white leading-tight truncate font-display tracking-[0.01em]">
+                      <p className="text-[12.5px] sm:text-[13px] font-bold text-white leading-snug font-display tracking-[0.01em] break-words">
                         {speechHeadline}
                       </p>
-                      <p className="text-[11px] text-[var(--vsmart-accent-text)]/85 leading-snug line-clamp-1 mt-0.5">
+                      <p className="text-[11px] text-[var(--vsmart-accent-text)]/85 leading-snug line-clamp-2 mt-0.5">
                         {speechSubline}
                       </p>
+                      {isApiKeyIssue && (
+                        <button
+                          type="button"
+                          onClick={() => onSelectTab('settings')}
+                          className="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[10.5px] font-semibold text-amber-200 hover:bg-amber-500/30 hover:text-white transition-colors cursor-pointer"
+                        >
+                          <span>Open Settings</span>
+                          <ChevronRight className="w-3 h-3" aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -677,14 +691,14 @@ export function ConversationStream({
             {/* Card 2: Thinking... Holographic Brain & Live Pipeline */}
             <div className="holo-chamfer-wrap relative z-10 shrink-0 mt-auto">
               <section className="holo-chamfer-panel px-3.5 py-2.5">
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-start gap-2.5">
                   <div
-                    className="relative w-11 h-11 shrink-0 flex items-center justify-center rounded-[13px_16px_13px_16px] bg-gradient-to-br from-[var(--vsmart-accent)]/24 via-white/[0.04] to-[var(--vsmart-accent-3)]/24 border border-[var(--vsmart-border)]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_0_18px_-8px_var(--vsmart-shadow-a)]"
+                    className="relative w-9.5 h-9.5 shrink-0 flex items-center justify-center rounded-[12px_14px_12px_14px] bg-gradient-to-br from-[var(--vsmart-accent)]/24 via-white/[0.04] to-[var(--vsmart-accent-3)]/24 border border-[var(--vsmart-border)]/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_0_18px_-8px_var(--vsmart-shadow-a)] mt-0.5"
                     aria-hidden="true"
                   >
                     <svg
                       viewBox="0 0 64 64"
-                      className="w-7 h-7 text-[var(--vsmart-accent)] drop-shadow-[0_0_10px_var(--vsmart-shadow-a)]"
+                      className="w-6 h-6 text-[var(--vsmart-accent)] drop-shadow-[0_0_10px_var(--vsmart-shadow-a)]"
                       fill="none"
                       stroke="currentColor"
                       strokeWidth="2"
@@ -700,13 +714,13 @@ export function ConversationStream({
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <h3 className="flex items-center gap-1.5 text-[12.5px] font-bold text-white font-display tracking-[0.01em] min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+                      <h3 className="flex items-center gap-1.5 text-[12px] font-bold text-white font-display tracking-[0.01em] whitespace-nowrap">
                         <span
                           aria-hidden="true"
                           className="w-1.5 h-1.5 rounded-full bg-[var(--vsmart-accent-3)] shadow-[0_0_6px_var(--vsmart-accent-3)] shrink-0"
                         />
-                        <span className="truncate">
+                        <span>
                           {isThinking
                             ? 'Thinking...'
                             : isListening

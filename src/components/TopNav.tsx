@@ -569,10 +569,14 @@ export function TopNav({
                   {/* Animation Clip Selector (shown when active .GLB has multiple animations) */}
                   {activeCustomEntry && customGlbClipNames.length > 1 && onSelectClipIndex && (
                     <div className="border-t border-[var(--vsmart-line)] p-2">
-                      <label className="block px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <label
+                        htmlFor="glb-animation-clip-select"
+                        className="block px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+                      >
                         Animation Clip
                       </label>
                       <select
+                        id="glb-animation-clip-select"
                         aria-label="Select 3D animation clip"
                         value={activeClipIndex}
                         onChange={(e) => onSelectClipIndex(Number(e.target.value))}

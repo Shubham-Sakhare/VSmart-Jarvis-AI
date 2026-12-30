@@ -535,8 +535,9 @@ export function GmailView({
 
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
                 <div>
-                  <label className="block text-[11px] font-semibold vsmart-text-muted mb-1">To</label>
+                  <label htmlFor="gmail-compose-to" className="block text-[11px] font-semibold vsmart-text-muted mb-1">To</label>
                   <input
+                    id="gmail-compose-to"
                     type="email"
                     value={draftTo}
                     onChange={(e) => setDraftTo(e.target.value)}
@@ -545,8 +546,9 @@ export function GmailView({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold vsmart-text-muted mb-1">Subject</label>
+                  <label htmlFor="gmail-compose-subject" className="block text-[11px] font-semibold vsmart-text-muted mb-1">Subject</label>
                   <input
+                    id="gmail-compose-subject"
                     type="text"
                     value={draftSubject}
                     onChange={(e) => setDraftSubject(e.target.value)}
@@ -555,8 +557,9 @@ export function GmailView({
                   />
                 </div>
                 <div className="flex-1 flex flex-col">
-                  <label className="block text-[11px] font-semibold vsmart-text-muted mb-1">Message</label>
+                  <label htmlFor="gmail-compose-body" className="block text-[11px] font-semibold vsmart-text-muted mb-1">Message</label>
                   <textarea
+                    id="gmail-compose-body"
                     value={draftBody}
                     onChange={(e) => setDraftBody(e.target.value)}
                     rows={10}
