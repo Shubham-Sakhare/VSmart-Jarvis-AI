@@ -1,0 +1,6 @@
+{
+  "name": "VSmart AI",
+  "description": "JARVIS-level multilingual desktop & web voice assistant featuring continuous VAD voice recognition, streaming AI orchestration (Gemini + Ollama), natural TTS with barge-in, screen understanding, persistent memory, and secure computer automation.",
+  "requestFramePermissions": ["microphone", "display-capture"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

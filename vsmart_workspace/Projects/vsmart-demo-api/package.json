@@ -1,0 +1,8 @@
+{
+  "name": "vsmart-demo-api",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --check invoiceCalculator.ts"
+  }
+}
